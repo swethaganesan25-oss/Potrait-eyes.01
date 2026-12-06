@@ -1,0 +1,6 @@
+/* Classic Victorian & Gothic Editorial Typography */
+:root {
+  --font-display: 'Palatino Linotype', 'Book Antiqua', Palatino, 'Georgia', serif;
+  --font-body: 'Georgia', 'Palatino Linotype', 'Times New Roman', serif;
+  --font-ui: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" fill="none">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#481D29"/>
+      <stop offset="65%" stop-color="#17151A"/>
+      <stop offset="100%" stop-color="#09090D"/>
+    </linearGradient>
+    <radialGradient id="lamp2" cx="25%" cy="35%" r="40%">
+      <stop offset="0%" stop-color="#B28A50" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#09090D" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="320" height="180" fill="url(#bg2)"/>
+  <rect width="320" height="180" fill="url(#lamp2)"/>
+  <!-- Perspective hallway -->
+  <path d="M0 0L125 46V134L0 180V0Z" fill="#2A1118" fill-opacity="0.75"/>
+  <path d="M320 0L195 46V134L320 180V0Z" fill="#2A1118" fill-opacity="0.75"/>
+  <rect x="125" y="46" width="70" height="88" fill="#09090D" stroke="#B28A50" stroke-opacity="0.3"/>
+  <!-- Side portraits in perspective -->
+  <polygon points="24,26 68,38 68,122 24,136" fill="#09090D" stroke="#B28A50" stroke-width="2"/>
+  <polygon points="82,42 110,48 110,114 82,122" fill="#09090D" stroke="#B28A50" stroke-width="1.6"/>
+  <polygon points="296,26 252,38 252,122 296,136" fill="#09090D" stroke="#B28A50" stroke-width="2"/>
+  <!-- Low fog -->
+  <ellipse cx="160" cy="154" rx="150" ry="22" fill="#8292A9" fill-opacity="0.16"/>
+</svg>

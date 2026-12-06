@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PORTRAIT EYES — Psychological Horror Observation Game</title>
+  <link rel="icon" type="image/svg+xml" href="assets/ui/logo-crest.svg" />
+  <link rel="stylesheet" href="assets/fonts/typography.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-root" class="screen-shake-target">
+    <!-- Layered Haunted Gallery Environment Canvas -->
+    <canvas id="env-canvas" aria-hidden="true"></canvas>
+
+    <!-- Atmospheric Cobweb & Grain Overlays -->
+    <div class="overlay-cobweb top-left" aria-hidden="true">
+      <img src="assets/effects/cobweb.svg" alt="" />
+    </div>
+    <div class="overlay-cobweb top-right" aria-hidden="true">
+      <img src="assets/effects/cobweb.svg" alt="" />
+    </div>
+    <div class="overlay-grain" aria-hidden="true"></div>
+    <div class="overlay-vignette" aria-hidden="true"></div>
+
+    <!-- Victory Particle Canvas -->
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
+
+    <!-- ================= MAIN MENU ================= -->
+    <section id="screen-menu" class="screen active" aria-label="Main Menu">
+      <div class="menu-layout">
+        <div class="menu-portrait-showcase">
+          <div class="portrait-pedestal">
+            <canvas id="menu-central-canvas" width="320" height="410" aria-label="Mysterious Central Portrait"></canvas>
+            <p class="portrait-epitaph">“Do not blink when the hall goes dark.”</p>
+          </div>
+        </div>
+
+        <div class="menu-panel ornate-panel">
+          <img src="assets/ui/corner-filigree.svg" class="corner-ornament tl" alt="" />
+          <img src="assets/ui/corner-filigree.svg" class="corner-ornament tr" alt="" />
+          <img src="assets/ui/corner-filigree.svg" class="corner-ornament bl" alt="" />
+          <img src="assets/ui/corner-filigree.svg" class="corner-ornament br" alt="" />
+
+          <div class="logo-wrap">
+            <img src="assets/ui/logo-crest.svg" class="logo-crest" alt="Portrait Eyes Crest" />
+            <h1 class="game-title">PORTRAIT EYES</h1>
+            <p class="game-subtitle">A Psychological Observation Horror</p>
+          </div>
+
+          <nav class="menu-actions" aria-label="Primary Navigation">
+            <button id="btn-play" class="btn btn-primary" type="button">PLAY</button>
+            <button id="btn-level-select" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+            <button id="btn-how-to-play" class="btn btn-secondary" type="button">HOW TO PLAY</button>
+            <button id="btn-menu-sound" class="btn btn-ghost sound-toggle-btn" type="button">
+              <img src="assets/ui/sound-on.svg" class="sound-icon" alt="" />
+              <span class="sound-label">SOUND: ON</span>
+            </button>
+          </nav>
+
+          <p class="menu-hint">Observe carefully. When darkness falls, they move.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LEVEL SELECT ================= -->
+    <section id="screen-level-select" class="screen" aria-label="Level Selection">
+      <div class="panel-container ornate-panel wide-panel">
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tl" alt="" />
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tr" alt="" />
+        <div class="section-header">
+          <h2 class="section-title">SELECT A GALLERY</h2>
+          <p class="section-desc">Survive each hall to unlock the deeper chambers of Blackwood Manor.</p>
+        </div>
+
+        <div id="level-cards-grid" class="level-cards-grid">
+          <!-- Populated dynamically by game.js -->
+        </div>
+
+        <div class="section-footer">
+          <button id="btn-levels-back" class="btn btn-secondary" type="button">BACK TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= HOW TO PLAY ================= -->
+    <section id="screen-how-to-play" class="screen" aria-label="How To Play">
+      <div class="panel-container ornate-panel wide-panel">
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tl" alt="" />
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tr" alt="" />
+        <div class="how-header">
+          <img src="assets/portraits/central-seal.svg" class="how-seal" alt="" />
+          <div>
+            <h2 class="section-title">HOW TO SURVIVE</h2>
+            <p class="section-desc">Trust your memory. Every glance matters.</p>
+          </div>
+        </div>
+
+        <div class="rules-grid">
+          <article class="rule-card">
+            <span class="rule-step">I. OBSERVATION</span>
+            <h3>Remember Their Faces</h3>
+            <p>Study every portrait’s eyes, expression, head tilt, clothing details, and background objects before the lamps go out. Click any portrait or its lens icon to inspect it up close.</p>
+          </article>
+          <article class="rule-card">
+            <span class="rule-step">II. LOOK AWAY</span>
+            <h3>Something Is Watching</h3>
+            <p>The gallery plunges into darkness. When the lights return, a specific number of portraits will have subtly altered.</p>
+          </article>
+          <article class="rule-card">
+            <span class="rule-step">III. REOBSERVATION</span>
+            <h3>Identify the Changed</h3>
+            <p>Click every portrait you believe has changed. Click again to deselect. Press <strong>CONFIRM</strong> before time runs out.</p>
+          </article>
+          <article class="rule-card">
+            <span class="rule-step">IV. JUDGMENT</span>
+            <h3>Scoring &amp; Survival</h3>
+            <p>Correctly spotted portraits earn points and combo bonuses. Missed portraits or false accusations penalize your score. Reach the survival threshold to unlock the next chamber.</p>
+          </article>
+        </div>
+
+        <div class="controls-note">
+          <span>Controls: Mouse / Touch to inspect &amp; select</span>
+          <span>Keys: 1–0 select portraits • Enter confirms • Esc pauses</span>
+        </div>
+
+        <div class="section-footer">
+          <button id="btn-how-back" class="btn btn-secondary" type="button">BACK TO MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= GAMEPLAY HUD & GALLERY ================= -->
+    <section id="screen-gameplay" class="screen" aria-label="Portrait Gallery">
+      <header class="hud-bar">
+        <div class="hud-group hud-left">
+          <div class="hud-level-badge">
+            <span id="hud-level-num" class="hud-kicker">LEVEL 1</span>
+            <strong id="hud-level-title" class="hud-value">The Forgotten Gallery</strong>
+          </div>
+          <div id="hud-progress-dots" class="progress-dots" aria-label="Campaign Progress"></div>
+        </div>
+
+        <div class="hud-group hud-center">
+          <div class="phase-indicator">
+            <span id="hud-phase-label" class="phase-label">OBSERVATION</span>
+            <div class="timer-wrap">
+              <span id="hud-timer-text" class="timer-text">15s</span>
+              <div class="timer-track">
+                <div id="hud-timer-bar" class="timer-fill"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-group hud-right">
+          <div class="hud-stat">
+            <span class="hud-kicker">SCORE</span>
+            <strong id="hud-score" class="hud-value">0</strong>
+          </div>
+          <div id="hud-combo-wrap" class="hud-stat hidden">
+            <span class="hud-kicker">COMBO</span>
+            <strong id="hud-combo" class="hud-value combo-accent">x1</strong>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-kicker">CHANGED</span>
+            <strong id="hud-selection-count" class="hud-value">0 / 2</strong>
+          </div>
+          <button id="btn-hud-sound" class="icon-btn sound-toggle-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+            <img src="assets/ui/sound-on.svg" class="sound-icon" alt="Sound" />
+          </button>
+          <button id="btn-pause" class="icon-btn" type="button" title="Pause (Esc)" aria-label="Pause Game">
+            <span>❚❚</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Phase Prompt & Optional Level 1 Tutorial -->
+      <div class="prompt-banner">
+        <p id="phase-prompt-text" class="phase-prompt-text">Remember their faces.</p>
+        <button id="btn-skip-observe" class="btn btn-small btn-ghost hidden" type="button">READY NOW</button>
+      </div>
+
+      <div id="tutorial-toast" class="tutorial-toast hidden" role="status">
+        <span><strong>Tutorial:</strong> Hover or click a portrait to inspect closely. Once darkness ends, click the <strong>2 portraits</strong> that changed, then press <strong>CONFIRM</strong>.</span>
+        <button id="btn-dismiss-tutorial" type="button" aria-label="Dismiss Tutorial">✕</button>
+      </div>
+
+      <!-- Portrait Wall Grid -->
+      <main id="gallery-stage" class="gallery-stage">
+        <div id="portrait-grid" class="portrait-grid cols-3">
+          <!-- Portrait cards injected dynamically -->
+        </div>
+      </main>
+
+      <!-- Reobservation / Results Action Footer -->
+      <footer id="gameplay-footer" class="gameplay-footer">
+        <div id="reobserve-controls" class="footer-controls hidden">
+          <span id="selection-helper" class="selection-helper">Select 2 portraits that changed.</span>
+          <button id="btn-confirm-selection" class="btn btn-primary" type="button">CONFIRM</button>
+        </div>
+        <div id="results-controls" class="footer-controls hidden">
+          <div id="results-inline-summary" class="results-inline-summary"></div>
+          <button id="btn-results-continue" class="btn btn-primary" type="button">CONTINUE</button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ================= LOOK AWAY DARKNESS OVERLAY ================= -->
+    <div id="overlay-look-away" class="fullscreen-overlay hidden" aria-live="assertive">
+      <div class="look-away-inner">
+        <div class="watching-eye-ring">
+          <img src="assets/ui/logo-crest.svg" class="watching-crest" alt="" />
+        </div>
+        <h2 class="look-away-title">Something is watching you.</h2>
+        <p class="look-away-subtitle">Do not look back until the darkness lifts…</p>
+        <div class="look-away-countdown">
+          <span id="look-away-timer">4</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= CLOSE-UP PORTRAIT INSPECTION MODAL ================= -->
+    <div id="modal-inspect" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Inspect Portrait">
+      <div class="inspect-modal ornate-panel">
+        <img src="assets/frames/frame-ornament.svg" class="corner-ornament tl" alt="" />
+        <img src="assets/frames/frame-ornament.svg" class="corner-ornament tr" alt="" />
+        <button id="btn-close-inspect" class="modal-close-btn" type="button" aria-label="Close Inspection">✕</button>
+        <canvas id="inspect-canvas" width="480" height="615"></canvas>
+        <div class="inspect-meta">
+          <h3 id="inspect-title" class="inspect-title">Portrait</h3>
+          <p id="inspect-category" class="inspect-category">Category</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= PAUSE MENU ================= -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game Paused">
+      <div class="dialog-panel ornate-panel">
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tl" alt="" />
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament br" alt="" />
+        <h2 class="dialog-title">GALLERY PAUSED</h2>
+        <p class="dialog-sub">Time stands still in the dark.</p>
+        <div class="dialog-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART LEVEL</button>
+          <button id="btn-pause-sound" class="btn btn-ghost sound-toggle-btn" type="button">
+            <img src="assets/ui/sound-on.svg" class="sound-icon" alt="" />
+            <span class="sound-label">SOUND: ON</span>
+          </button>
+          <button id="btn-pause-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= LEVEL VICTORY SCREEN ================= -->
+    <section id="screen-victory" class="screen" aria-label="Level Complete">
+      <div class="panel-container ornate-panel result-panel">
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tl" alt="" />
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tr" alt="" />
+        <p class="result-kicker">CHAMBER CLEARED</p>
+        <h2 class="result-title victory-title">YOU SURVIVED</h2>
+        <div id="victory-stars" class="stars-row" aria-label="Stars Earned"></div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><span>FINAL SCORE</span><strong id="vic-score">0</strong></div>
+          <div class="stat-box"><span>IDENTIFIED</span><strong id="vic-correct">0</strong></div>
+          <div class="stat-box"><span>MISSED</span><strong id="vic-missed">0</strong></div>
+          <div class="stat-box"><span>ACCURACY</span><strong id="vic-accuracy">0%</strong></div>
+        </div>
+
+        <div class="dialog-actions horizontal">
+          <button id="btn-next-level" class="btn btn-primary" type="button">NEXT LEVEL</button>
+          <button id="btn-vic-replay" class="btn btn-secondary" type="button">REPLAY</button>
+          <button id="btn-vic-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FAILURE / GAME OVER SCREEN ================= -->
+    <section id="screen-gameover" class="screen" aria-label="Game Over">
+      <div class="panel-container ornate-panel result-panel danger-panel">
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tl" alt="" />
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tr" alt="" />
+        <p class="result-kicker danger-kicker">OBSERVATION FAILED</p>
+        <h2 class="result-title danger-title">THE PORTRAITS REMEMBER</h2>
+        <p class="result-flavor">You looked away too carelessly. The eyes on the wall know your face now.</p>
+
+        <div class="stats-grid">
+          <div class="stat-box"><span>FINAL SCORE</span><strong id="fail-score">0</strong></div>
+          <div class="stat-box"><span>IDENTIFIED</span><strong id="fail-correct">0</strong></div>
+          <div class="stat-box"><span>MISSED</span><strong id="fail-missed">0</strong></div>
+          <div class="stat-box"><span>ACCURACY</span><strong id="fail-accuracy">0%</strong></div>
+        </div>
+
+        <div class="dialog-actions horizontal">
+          <button id="btn-fail-retry" class="btn btn-primary" type="button">RETRY</button>
+          <button id="btn-fail-menu" class="btn btn-secondary" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LEVEL 3 CINEMATIC ENDING & FINAL VICTORY ================= -->
+    <section id="screen-cinematic" class="screen" aria-label="The Last Portrait Revelation">
+      <div class="cinematic-wrap">
+        <p class="cinematic-kicker">THE LAST PORTRAIT AWAKENS</p>
+        <canvas id="cinematic-portrait-canvas" width="360" height="460"></canvas>
+        <p id="cinematic-caption" class="cinematic-caption">
+          The final frame parts the darkness. Every face you remembered releases its hold on Blackwood Manor…
+        </p>
+        <button id="btn-cinematic-continue" class="btn btn-primary" type="button">CLAIM SURVIVAL</button>
+      </div>
+    </section>
+
+    <section id="screen-final-victory" class="screen" aria-label="Campaign Complete">
+      <div class="panel-container ornate-panel result-panel final-panel">
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tl" alt="" />
+        <img src="assets/ui/corner-filigree.svg" class="corner-ornament tr" alt="" />
+        <img src="assets/ui/logo-crest.svg" class="logo-crest small" alt="" />
+        <p class="result-kicker">ALL THREE GALLERIES SURVIVED</p>
+        <h2 class="result-title victory-title">YOU SURVIVED THE MANOR</h2>
+        <p class="result-flavor">Dawn breaks over the forgotten frames. Not a single watching eye escaped your memory.</p>
+
+        <div id="final-stars" class="stars-row"></div>
+
+        <div class="stats-grid">
+          <div class="stat-box"><span>LEVEL 3 SCORE</span><strong id="fin-level-score">0</strong></div>
+          <div class="stat-box"><span>CAMPAIGN TOTAL</span><strong id="fin-total-score">0</strong></div>
+          <div class="stat-box"><span>ACCURACY</span><strong id="fin-accuracy">0%</strong></div>
+          <div class="stat-box"><span>TOTAL STARS</span><strong id="fin-stars-count">0 / 9</strong></div>
+        </div>
+
+        <div class="dialog-actions horizontal">
+          <button id="btn-final-replay" class="btn btn-primary" type="button">PLAY AGAIN</button>
+          <button id="btn-final-levels" class="btn btn-secondary" type="button">LEVEL SELECT</button>
+          <button id="btn-final-menu" class="btn btn-ghost" type="button">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="assets/audio/audio-presets.js"></script>
+  <script src="audio.js"></script>
+  <script src="portrait-engine.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
