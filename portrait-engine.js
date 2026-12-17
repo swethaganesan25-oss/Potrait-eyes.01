@@ -1518,9 +1518,11 @@
    * Render a complete framed portrait onto a target CanvasRenderingContext2D
    */
   function renderPortraitToCanvas(canvas, def, state, width, height) {
+    if (!canvas || !def || !state) return;
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
+    if (!ctx) return;
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, width, height);
@@ -1595,6 +1597,10 @@
     },
 
     applyChanges: function (roundPortraits, levelConfig) {
+      if (!Array.isArray(roundPortraits) || roundPortraits.length === 0) return [];
+      const level = (levelConfig && levelConfig.level) || 1;
+      const targetChanges = Math.min(roundPortraits.length, Math.max(0, Number(levelConfig && levelConfig.changeCount) || 0));
+
       // Restore all portraits cleanly before selecting changes
       for (const p of roundPortraits) {
         p.changedState = deepClone(p.originalState);
@@ -1603,9 +1609,9 @@
         p.changeDescription = '';
       }
 
-      // Select exactly changeCount unique indices
+      // Select exactly targetChanges unique indices
       const indices = shuffleArray(roundPortraits.map((_, i) => i));
-      const selectedIndices = indices.slice(0, levelConfig.changeCount);
+      const selectedIndices = indices.slice(0, targetChanges);
       const usedMutationKeys = new Set();
       let guaranteedTier2Applied = false;
       let guaranteedTier3Applied = false;
@@ -1702,8 +1708,32 @@
     },
 
     renderHighResInspection: function (targetCanvas, portrait, showChangedState) {
+      if (!targetCanvas || !portrait) return;
       const state = showChangedState ? portrait.changedState : portrait.originalState;
       renderPortraitToCanvas(targetCanvas, portrait.def, state, 480, 615);
+    },
+
+    validateCatalog: function () {
+      const seenIds = new Set();
+      const issues = [];
+      for (const def of PORTRAIT_CATALOG) {
+        if (!def.id || seenIds.has(def.id)) {
+          issues.push(`Duplicate or missing portrait id: ${def.id}`);
+        }
+        seenIds.add(def.id);
+        if (!Array.isArray(def.mutations) || def.mutations.length === 0) {
+          issues.push(`Portrait ${def.id} has no mutations`);
+          continue;
+        }
+        for (const m of def.mutations) {
+          const probe = deepClone(def.baseState);
+          m.apply(probe);
+          if (!statesDiffer(def.baseState, probe)) {
+            issues.push(`Mutation ${def.id}.${m.key} produced no state change`);
+          }
+        }
+      }
+      return { ok: issues.length === 0, count: PORTRAIT_CATALOG.length, issues };
     },
 
     /**

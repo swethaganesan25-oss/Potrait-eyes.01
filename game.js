@@ -203,6 +203,7 @@
     }
 
     resize() {
+      if (!this.ctx) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, window.innerWidth || 1);
       const h = Math.max(1, window.innerHeight || 1);
@@ -349,6 +350,7 @@
 
     render(envIndex, timeSec, lighting) {
       const ctx = this.ctx;
+      if (!ctx) return;
       const w = this.w;
       const h = this.h;
       const opts = lighting || {};
@@ -483,6 +485,7 @@
     }
 
     resize() {
+      if (!this.ctx) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = Math.max(1, window.innerWidth || 1);
       const h = Math.max(1, window.innerHeight || 1);
@@ -1132,8 +1135,12 @@
       for (let i = 1; i <= 3; i++) {
         const dot = document.createElement('span');
         dot.className = 'progress-dot';
-        if (i < currentLevel || i < this.saveData.unlockedLevel) dot.classList.add('done');
-        if (i === currentLevel) dot.classList.add('current');
+        const clearedBefore = (this.saveData.bestStars[i] || 0) > 0;
+        if (i === currentLevel) {
+          dot.classList.add('current');
+        } else if (i < currentLevel || clearedBefore) {
+          dot.classList.add('done');
+        }
         dot.title = `Level ${i}`;
         this.el.hudProgressDots.appendChild(dot);
       }
@@ -1803,6 +1810,26 @@
           true
         );
       }
+    }
+
+    runSelfCheck() {
+      const catalogReport = global.PortraitEngine.validateCatalog();
+      const levelErrors = [];
+      for (const cfg of LEVEL_CONFIGS) {
+        if (cfg.portraitCount > global.PortraitEngine.catalog.length) {
+          levelErrors.push(`Level ${cfg.level} portraitCount exceeds catalog`);
+        }
+        if (cfg.changeCount > cfg.portraitCount || cfg.minHitsToPass > cfg.changeCount) {
+          levelErrors.push(`Level ${cfg.level} threshold mismatch`);
+        }
+      }
+      return {
+        initialized: this.initialized,
+        levels: LEVEL_CONFIGS.length,
+        catalog: catalogReport,
+        levelErrors,
+        ok: this.initialized && catalogReport.ok && levelErrors.length === 0
+      };
     }
 
     // =========================================================================
