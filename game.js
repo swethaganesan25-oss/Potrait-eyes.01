@@ -210,10 +210,14 @@
       }
     }
 
-    render(envIndex, timeSec) {
+    render(envIndex, timeSec, lighting) {
       const ctx = this.ctx;
       const w = this.w;
       const h = this.h;
+      const opts = lighting || {};
+      const tension = Math.max(0, Math.min(1, opts.tension || 0));
+      const px = typeof opts.pointerX === 'number' ? opts.pointerX : 0.5;
+      const py = typeof opts.pointerY === 'number' ? opts.pointerY : 0.5;
       ctx.clearRect(0, 0, w, h);
 
       // Wall base gradient per environment
@@ -260,8 +264,9 @@
       ctx.stroke();
 
       // Environment-specific architectural & lighting details
-      const flicker1 = 0.78 + Math.sin(timeSec * 6.5) * 0.1 + Math.sin(timeSec * 14.3) * 0.07;
-      const flicker2 = 0.72 + Math.cos(timeSec * 5.2) * 0.14 + Math.sin(timeSec * 19.1) * 0.08;
+      const flickerBoost = 1 + tension * 0.85;
+      const flicker1 = 0.78 + Math.sin(timeSec * 6.5 * flickerBoost) * (0.1 + tension * 0.08) + Math.sin(timeSec * 14.3) * 0.07;
+      const flicker2 = 0.72 + Math.cos(timeSec * 5.2 * flickerBoost) * (0.14 + tension * 0.08) + Math.sin(timeSec * 19.1) * 0.08;
 
       if (envIndex === 1) {
         // Moonlight through gothic windows
@@ -364,6 +369,27 @@
         ctx.beginPath();
         ctx.arc(d.x * w, d.y * h, d.r, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // Dynamic cursor lantern / moonlight visibility cone
+      const lx = px * w;
+      const ly = py * h;
+      const lanternR = Math.max(220, Math.min(w, h) * 0.38);
+      const lanternColor = envIndex === 3
+        ? 'rgba(130, 146, 169, 0.085)'
+        : envIndex === 2
+          ? 'rgba(196, 138, 80, 0.085)'
+          : 'rgba(178, 138, 80, 0.075)';
+      const lantern = ctx.createRadialGradient(lx, ly, 12, lx, ly, lanternR);
+      lantern.addColorStop(0, lanternColor);
+      lantern.addColorStop(1, 'rgba(9, 9, 13, 0)');
+      ctx.fillStyle = lantern;
+      ctx.fillRect(0, 0, w, h);
+
+      // Urgency darkening pulse when timer is critically low
+      if (tension > 0) {
+        ctx.fillStyle = `rgba(5, 3, 6, ${(tension * 0.24).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
       }
     }
 
@@ -1444,8 +1470,17 @@
         ? (this.currentLevelIndex + 1)
         : (this.state === GAME_STATES.CINEMATIC || this.state === GAME_STATES.FINAL_VICTORY ? 3 : 1);
 
+      const urgentTimer = (this.state === GAME_STATES.OBSERVATION || this.state === GAME_STATES.REOBSERVATION) && this.phaseTimer <= 5
+        ? Math.max(0, Math.min(1, (5 - this.phaseTimer) / 5))
+        : 0;
+      const lighting = {
+        pointerX: this.pointerNormX,
+        pointerY: this.pointerNormY,
+        tension: this.state === GAME_STATES.REOBSERVATION ? Math.max(0.25, urgentTimer) : urgentTimer
+      };
+
       this.envRenderer.update(dt, envIdx, this.timeElapsed);
-      this.envRenderer.render(envIdx, this.timeElapsed);
+      this.envRenderer.render(envIdx, this.timeElapsed, lighting);
       this.fxRenderer.updateAndRender(dt);
 
       // Update active phase timers ONLY when not paused
