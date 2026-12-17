@@ -871,6 +871,7 @@
       this.el.overlayLookAway.classList.add('hidden');
       this.el.modalPause.classList.add('hidden');
       this.fxRenderer.stop();
+      global.SoundEngine.setDucking(false);
       global.SoundEngine.stopAmbience();
       this.setState(GAME_STATES.MENU);
       this.renderCentralMenuPortrait();
@@ -1400,6 +1401,7 @@
         this.pausedFromState = this.state;
         this.state = GAME_STATES.PAUSED;
         this.el.modalPause.classList.remove('hidden');
+        global.SoundEngine.setDucking(true);
       }
     }
 
@@ -1408,6 +1410,7 @@
         this.state = this.pausedFromState;
         this.pausedFromState = null;
         this.el.modalPause.classList.add('hidden');
+        global.SoundEngine.setDucking(false);
       }
     }
 

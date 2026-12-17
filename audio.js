@@ -16,6 +16,9 @@
       this.ambienceNodes = [];
       this.ambienceTimer = null;
       this.isAmbienceActive = false;
+      this.ambienceLevel = 0;
+      this.noiseBuffers = {};
+      this.isDucked = false;
       this.unlocked = false;
 
       this.enabled = this.readPreference();
@@ -92,13 +95,22 @@
       this.unlock();
       if (this.masterGain && this.ctx) {
         const now = this.ctx.currentTime;
+        const targetGain = this.enabled ? (this.isDucked ? 0.18 : 0.65) : 0;
         this.masterGain.gain.cancelScheduledValues(now);
-        this.masterGain.gain.setTargetAtTime(this.enabled ? 0.65 : 0, now, 0.08);
+        this.masterGain.gain.setTargetAtTime(targetGain, now, 0.08);
       }
       if (!this.enabled) {
         this.stopAmbience();
       }
       return this.enabled;
+    }
+
+    setDucking(ducked) {
+      this.isDucked = Boolean(ducked);
+      if (!this.masterGain || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      this.masterGain.gain.cancelScheduledValues(now);
+      this.masterGain.gain.setTargetAtTime(this.isDucked ? 0.18 : 0.65, now, 0.1);
     }
 
     connectOutput(node, useReverb = true) {
@@ -110,6 +122,8 @@
     }
 
     createNoiseBuffer(seconds = 2) {
+      const key = `${this.ctx.sampleRate}_${seconds}`;
+      if (this.noiseBuffers[key]) return this.noiseBuffers[key];
       const rate = this.ctx.sampleRate;
       const length = Math.floor(rate * seconds);
       const buffer = this.ctx.createBuffer(1, length, rate);
@@ -121,15 +135,21 @@
         lastOut = data[i];
         data[i] *= 2.4;
       }
+      this.noiseBuffers[key] = buffer;
       return buffer;
     }
 
     startAmbience(level = 1) {
       if (!this.enabled) return;
       this.unlock();
-      if (!this.ctx || this.isAmbienceActive) return;
+      if (!this.ctx) return;
+      if (this.isAmbienceActive) {
+        if (this.ambienceLevel === level) return;
+        this.stopAmbience();
+      }
 
       this.isAmbienceActive = true;
+      this.ambienceLevel = level;
       const presets = global.PORTRAIT_AUDIO_PRESETS || {
         droneFrequencies: [55, 82.41, 110.2],
         windFilterBaseHz: 320
@@ -204,6 +224,7 @@
 
     stopAmbience() {
       this.isAmbienceActive = false;
+      this.ambienceLevel = 0;
       if (this.ambienceTimer) {
         clearTimeout(this.ambienceTimer);
         this.ambienceTimer = null;
@@ -224,7 +245,7 @@
     }
 
     playWoodenCreak() {
-      if (!this.enabled || !this.ctx) return;
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
@@ -251,7 +272,7 @@
     }
 
     playWhisperSwell(intensity = 0.16) {
-      if (!this.enabled || !this.ctx) return;
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       const src = this.ctx.createBufferSource();
       src.buffer = this.createNoiseBuffer(1.8);
@@ -317,6 +338,23 @@
       sub.start(now);
       sub.stop(now + 1.35);
 
+      // Eerie dissonant look-away chord from presets
+      const chord = (global.PORTRAIT_AUDIO_PRESETS && global.PORTRAIT_AUDIO_PRESETS.lookAwayChord) || [73.42, 110, 138.59];
+      chord.forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const t = now + idx * 0.05;
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.055, t + 0.15);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 1.45);
+        osc.connect(g);
+        this.connectOutput(g, true);
+        osc.start(t);
+        osc.stop(t + 1.5);
+      });
+
       this.playWhisperSwell(0.22);
     }
 
@@ -358,7 +396,7 @@
     }
 
     playTimerWarning() {
-      if (!this.enabled || !this.ctx) return;
+      if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
       const now = this.ctx.currentTime;
       // Soft double heartbeat / clock tick
       [0, 0.16].forEach((offset, i) => {
