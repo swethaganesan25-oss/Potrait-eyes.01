@@ -743,6 +743,8 @@ body {
   align-items: center;
   justify-content: center;
   padding: 10px 0;
+  transform: translate3d(calc(var(--parallax-x, 0px) * -0.35), calc(var(--parallax-y, 0px) * -0.35), 0);
+  transition: transform 0.12s ease-out;
 }
 
 .portrait-grid {

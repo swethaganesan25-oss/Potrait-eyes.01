@@ -475,6 +475,10 @@
 
       this.gazeNormX = 0;
       this.gazeNormY = 0;
+      this.targetGazeX = 0;
+      this.targetGazeY = 0;
+      this.pointerNormX = 0.5;
+      this.pointerNormY = 0.5;
       this.inspectedIndex = -1;
       this.timeElapsed = 0;
       this.lastFrameTime = performance.now();
@@ -591,12 +595,20 @@
         this.fxRenderer.resize();
       });
 
-      window.addEventListener('mousemove', (e) => {
-        if (this.state === GAME_STATES.MENU) {
-          this.gazeNormX = (e.clientX / window.innerWidth) * 2 - 1;
-          this.gazeNormY = (e.clientY / window.innerHeight) * 2 - 1;
-          this.renderCentralMenuPortrait();
-        }
+      window.addEventListener('pointermove', (e) => {
+        const w = Math.max(1, window.innerWidth);
+        const h = Math.max(1, window.innerHeight);
+        this.pointerNormX = Math.max(0, Math.min(1, e.clientX / w));
+        this.pointerNormY = Math.max(0, Math.min(1, e.clientY / h));
+        this.targetGazeX = this.pointerNormX * 2 - 1;
+        this.targetGazeY = this.pointerNormY * 2 - 1;
+      }, { passive: true });
+
+      document.addEventListener('mouseleave', () => {
+        this.targetGazeX = 0;
+        this.targetGazeY = 0;
+        this.pointerNormX = 0.5;
+        this.pointerNormY = 0.5;
       });
 
       // Menu Buttons
@@ -1349,6 +1361,31 @@
       this.el.hudTimerBar.classList.toggle('urgent', urgent);
     }
 
+    updateMovement(dt) {
+      const ease = 1 - Math.exp(-8.5 * dt);
+      const prevX = this.gazeNormX;
+      const prevY = this.gazeNormY;
+      this.gazeNormX += (this.targetGazeX - this.gazeNormX) * ease;
+      this.gazeNormY += (this.targetGazeY - this.gazeNormY) * ease;
+
+      if (this.el.root) {
+        this.el.root.style.setProperty('--parallax-x', `${(this.gazeNormX * 6).toFixed(2)}px`);
+        this.el.root.style.setProperty('--parallax-y', `${(this.gazeNormY * 4).toFixed(2)}px`);
+      }
+
+      const moved = Math.abs(this.gazeNormX - prevX) > 0.001 || Math.abs(this.gazeNormY - prevY) > 0.001;
+      if (this.state === GAME_STATES.MENU && moved) {
+        this.renderCentralMenuPortrait();
+      } else if (this.state === GAME_STATES.CINEMATIC && moved && this.el.cinematicCanvas) {
+        global.PortraitEngine.renderCentralMenuPortrait(
+          this.el.cinematicCanvas,
+          this.gazeNormX * 0.65,
+          this.gazeNormY * 0.65,
+          true
+        );
+      }
+    }
+
     // =========================================================================
     // Main requestAnimationFrame Loop
     // =========================================================================
@@ -1356,6 +1393,8 @@
       const dt = Math.min(0.05, Math.max(0, (now - this.lastFrameTime) / 1000));
       this.lastFrameTime = now;
       this.timeElapsed += dt;
+
+      this.updateMovement(dt);
 
       const envIdx = this.isGameplayActiveState(this.state) || this.state === GAME_STATES.PAUSED
         ? (this.currentLevelIndex + 1)
