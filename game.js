@@ -678,6 +678,7 @@
         inspectCanvas: $('inspect-canvas'),
         inspectTitle: $('inspect-title'),
         inspectCategory: $('inspect-category'),
+        inspectChangeNote: $('inspect-change-note'),
         btnCloseInspect: $('btn-close-inspect'),
 
         modalPause: $('modal-pause'),
@@ -1339,8 +1340,23 @@
     updateSelectionUI() {
       const cfg = LEVEL_CONFIGS[this.currentLevelIndex];
       const count = this.selectedIds.size;
-      this.el.hudSelectionCount.textContent = `${count} / ${cfg.changeCount}`;
-      this.el.selectionHelper.textContent = `Selected ${count} of ${cfg.changeCount} changed portraits.`;
+      const target = cfg.changeCount;
+      this.el.hudSelectionCount.textContent = `${count} / ${target}`;
+
+      let helperText = `Select ${target} portraits that changed.`;
+      let isWarning = false;
+      if (count > 0 && count < target) {
+        helperText = `Selected ${count} of ${target} — choose ${target - count} more.`;
+      } else if (count === target) {
+        helperText = `All ${target} marked — press CONFIRM when ready.`;
+      } else if (count > target) {
+        helperText = `${count} marked (${count - target} over limit — false picks lose points).`;
+        isWarning = true;
+      }
+
+      this.el.selectionHelper.textContent = helperText;
+      this.el.selectionHelper.classList.toggle('warning', isWarning);
+      this.el.hudSelectionCount.classList.toggle('combo-accent', count === target);
     }
 
     submitSelections() {
@@ -1600,6 +1616,19 @@
       );
       this.el.inspectTitle.textContent = portrait.title;
       this.el.inspectCategory.textContent = portrait.category;
+      if (this.el.inspectChangeNote) {
+        if (this.state === GAME_STATES.RESULTS) {
+          this.el.inspectChangeNote.textContent = portrait.isChanged
+            ? `${portrait.changeType}: ${portrait.changeDescription}`
+            : 'Unchanged — this portrait remained still in the dark.';
+          this.el.inspectChangeNote.classList.toggle('is-changed', Boolean(portrait.isChanged));
+          this.el.inspectChangeNote.classList.remove('hidden');
+        } else {
+          this.el.inspectChangeNote.textContent = '';
+          this.el.inspectChangeNote.classList.add('hidden');
+          this.el.inspectChangeNote.classList.remove('is-changed');
+        }
+      }
       this.el.modalInspect.classList.remove('hidden');
       global.SoundEngine.playSelect(true);
     }
