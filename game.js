@@ -475,6 +475,7 @@
 
       this.gazeNormX = 0;
       this.gazeNormY = 0;
+      this.inspectedIndex = -1;
       this.timeElapsed = 0;
       this.lastFrameTime = performance.now();
       this.initialized = false;
@@ -693,8 +694,11 @@
     }
 
     handleKeydown(e) {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const isInspectOpen = !this.el.modalInspect.classList.contains('hidden');
       if (e.key === 'Escape') {
-        if (!this.el.modalInspect.classList.contains('hidden')) {
+        if (isInspectOpen) {
           this.closeInspectModal();
           return;
         }
@@ -708,8 +712,29 @@
         }
       }
 
+      if (isInspectOpen) {
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+          e.preventDefault();
+          const step = e.key === 'ArrowRight' ? 1 : -1;
+          this.stepInspectModal(step);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.closeInspectModal();
+        }
+        return;
+      }
+
+      if (e.key === 'm' || e.key === 'M') {
+        global.SoundEngine.toggle();
+        this.syncSoundButtons();
+        if (this.isGameplayActiveState(this.state) && global.SoundEngine.isEnabled()) {
+          global.SoundEngine.startAmbience(this.currentLevelIndex + 1);
+        }
+        return;
+      }
+
       if (this.state === GAME_STATES.OBSERVATION || this.state === GAME_STATES.REOBSERVATION) {
-        const num = e.key === '0' ? 10 : Number(e.key);
+        const num = e.key === '0' ? 10 : (/^[1-9]$/.test(e.key) ? Number(e.key) : -1);
         if (num >= 1 && num <= this.roundPortraits.length) {
           const portrait = this.roundPortraits[num - 1];
           if (this.state === GAME_STATES.OBSERVATION) {
@@ -903,6 +928,8 @@
         const displayCanvas = document.createElement('canvas');
         displayCanvas.width = 320;
         displayCanvas.height = 410;
+        displayCanvas.draggable = false;
+        displayCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
         this.blitPortraitCanvas(displayCanvas, p.originalCanvas);
 
         const indexTag = document.createElement('span');
@@ -938,8 +965,9 @@
         });
 
         card.addEventListener('keydown', (e) => {
-          if (e.key === ' ' || e.key === 'Spacebar') {
+          if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
             e.preventDefault();
+            e.stopPropagation();
             card.click();
           }
         });
@@ -1260,6 +1288,7 @@
     // Inspection & Pause Controls
     // =========================================================================
     openInspectModal(portrait) {
+      this.inspectedIndex = this.roundPortraits.findIndex((p) => p.id === portrait.id);
       global.PortraitEngine.renderHighResInspection(
         this.el.inspectCanvas,
         portrait,
@@ -1271,7 +1300,16 @@
       global.SoundEngine.playSelect(true);
     }
 
+    stepInspectModal(step) {
+      if (!this.roundPortraits.length) return;
+      const len = this.roundPortraits.length;
+      const current = this.inspectedIndex >= 0 ? this.inspectedIndex : 0;
+      const nextIdx = (current + step + len) % len;
+      this.openInspectModal(this.roundPortraits[nextIdx]);
+    }
+
     closeInspectModal() {
+      this.inspectedIndex = -1;
       this.el.modalInspect.classList.add('hidden');
     }
 
