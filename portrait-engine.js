@@ -1687,10 +1687,14 @@
         renderPortraitToCanvas(p.changedCanvas, p.def, p.changedState, 320, 410);
       }
 
-      // Unchanged portraits reuse their exact original state visually
+      // Unchanged portraits reuse their exact pre-rendered original canvas
       for (const p of roundPortraits) {
         if (!p.isChanged) {
-          renderPortraitToCanvas(p.changedCanvas, p.def, p.originalState, 320, 410);
+          p.changedCanvas.width = p.originalCanvas.width;
+          p.changedCanvas.height = p.originalCanvas.height;
+          const ctx = p.changedCanvas.getContext('2d');
+          ctx.clearRect(0, 0, p.changedCanvas.width, p.changedCanvas.height);
+          ctx.drawImage(p.originalCanvas, 0, 0);
         }
       }
 

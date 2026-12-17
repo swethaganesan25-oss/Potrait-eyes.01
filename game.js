@@ -166,6 +166,9 @@
       this.particles = [];
       this.lightningTimer = 7.5;
       this.lightningFlash = 0;
+      this.backdropCanvas = document.createElement('canvas');
+      this.backdropCtx = this.backdropCanvas.getContext('2d');
+      this.cachedBackdropKey = '';
       this.initParticles();
       this.resize();
     }
@@ -208,6 +211,105 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       this.w = w;
       this.h = h;
+      this.dpr = dpr;
+      this.cachedBackdropKey = '';
+    }
+
+    ensureBackdropCache(envIndex) {
+      const key = `${this.w}x${this.h}@${this.dpr}:${envIndex}`;
+      if (this.cachedBackdropKey === key) return;
+      this.cachedBackdropKey = key;
+
+      const w = this.w;
+      const h = this.h;
+      const dpr = this.dpr || 1;
+      this.backdropCanvas.width = Math.floor(w * dpr);
+      this.backdropCanvas.height = Math.floor(h * dpr);
+      const bctx = this.backdropCtx;
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bctx.clearRect(0, 0, w, h);
+
+      // Wall base gradient per environment
+      const bg = bctx.createLinearGradient(0, 0, 0, h);
+      if (envIndex === 1) {
+        bg.addColorStop(0, '#141318');
+        bg.addColorStop(0.7, '#1B1819');
+        bg.addColorStop(1, '#09090D');
+      } else if (envIndex === 2) {
+        bg.addColorStop(0, '#291018');
+        bg.addColorStop(0.55, '#191216');
+        bg.addColorStop(1, '#08070B');
+      } else {
+        bg.addColorStop(0, '#07070B');
+        bg.addColorStop(0.6, '#120F16');
+        bg.addColorStop(1, '#050508');
+      }
+      bctx.fillStyle = bg;
+      bctx.fillRect(0, 0, w, h);
+
+      // Subtle vintage wallpaper vertical stripes
+      bctx.fillStyle = envIndex === 2 ? 'rgba(72, 29, 41, 0.22)' : 'rgba(178, 138, 80, 0.03)';
+      const stripeW = 46;
+      for (let x = 0; x < w; x += stripeW * 2) {
+        bctx.fillRect(x, 0, stripeW, h * 0.82);
+      }
+
+      // Perspective wooden floorboards at bottom
+      const floorY = h * 0.82;
+      bctx.fillStyle = '#0D0B0D';
+      bctx.fillRect(0, floorY, w, h - floorY);
+      bctx.strokeStyle = 'rgba(178, 138, 80, 0.11)';
+      bctx.lineWidth = 1;
+      bctx.beginPath();
+      bctx.moveTo(0, floorY);
+      bctx.lineTo(w, floorY);
+      for (let i = -6; i <= 6; i++) {
+        bctx.moveTo(w * 0.5 + i * (w * 0.08), floorY);
+        bctx.lineTo(w * 0.5 + i * (w * 0.22), h);
+      }
+      bctx.stroke();
+
+      if (envIndex === 1) {
+        for (const wx of [w * 0.14, w * 0.86]) {
+          const beam = bctx.createLinearGradient(wx, h * 0.08, wx + 40, h * 0.85);
+          beam.addColorStop(0, 'rgba(130, 146, 169, 0.12)');
+          beam.addColorStop(1, 'rgba(130, 146, 169, 0)');
+          bctx.fillStyle = beam;
+          bctx.beginPath();
+          bctx.moveTo(wx - 36, h * 0.06);
+          bctx.lineTo(wx + 36, h * 0.06);
+          bctx.lineTo(wx + 95, h * 0.86);
+          bctx.lineTo(wx - 95, h * 0.86);
+          bctx.closePath();
+          bctx.fill();
+        }
+      } else if (envIndex === 2) {
+        bctx.strokeStyle = 'rgba(178, 138, 80, 0.12)';
+        bctx.lineWidth = 2;
+        bctx.strokeRect(w * 0.05, h * 0.06, w * 0.9, floorY - h * 0.06);
+      } else {
+        bctx.strokeStyle = 'rgba(130, 146, 169, 0.16)';
+        bctx.lineWidth = 1.4;
+        const cracks = [
+          [[0.08, 0.12], [0.13, 0.28], [0.10, 0.42], [0.16, 0.60]],
+          [[0.91, 0.15], [0.85, 0.32], [0.88, 0.48], [0.82, 0.65]],
+          [[0.48, 0.02], [0.51, 0.14], [0.47, 0.22]]
+        ];
+        for (const path of cracks) {
+          bctx.beginPath();
+          path.forEach(([px, py], i) => {
+            if (i === 0) bctx.moveTo(px * w, py * h);
+            else bctx.lineTo(px * w, py * h);
+          });
+          bctx.stroke();
+        }
+
+        const moonGlow = bctx.createRadialGradient(w * 0.5, h * 0.18, 20, w * 0.5, h * 0.3, w * 0.45);
+        moonGlow.addColorStop(0, 'rgba(130, 146, 169, 0.13)');
+        moonGlow.addColorStop(1, 'rgba(9, 9, 13, 0)');
+        bctx.fillStyle = moonGlow;
+        bctx.fillRect(0, 0, w, h);
+      }
     }
 
     update(dt, envIndex, timeSec) {
@@ -253,106 +355,25 @@
       const tension = Math.max(0, Math.min(1, opts.tension || 0));
       const px = typeof opts.pointerX === 'number' ? opts.pointerX : 0.5;
       const py = typeof opts.pointerY === 'number' ? opts.pointerY : 0.5;
+      this.ensureBackdropCache(envIndex);
       ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(this.backdropCanvas, 0, 0, w, h);
 
-      // Wall base gradient per environment
-      const bg = ctx.createLinearGradient(0, 0, 0, h);
-      if (envIndex === 1) {
-        // Environment 1: The Forgotten Gallery
-        bg.addColorStop(0, '#141318');
-        bg.addColorStop(0.7, '#1B1819');
-        bg.addColorStop(1, '#09090D');
-      } else if (envIndex === 2) {
-        // Environment 2: The Whispering Hall
-        bg.addColorStop(0, '#291018');
-        bg.addColorStop(0.55, '#191216');
-        bg.addColorStop(1, '#08070B');
-      } else {
-        // Environment 3: The Last Portrait
-        bg.addColorStop(0, '#07070B');
-        bg.addColorStop(0.6, '#120F16');
-        bg.addColorStop(1, '#050508');
-      }
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, w, h);
-
-      // Subtle vintage wallpaper vertical stripes
-      ctx.fillStyle = envIndex === 2 ? 'rgba(72, 29, 41, 0.22)' : 'rgba(178, 138, 80, 0.03)';
-      const stripeW = 46;
-      for (let x = 0; x < w; x += stripeW * 2) {
-        ctx.fillRect(x, 0, stripeW, h * 0.82);
-      }
-
-      // Perspective wooden floorboards at bottom
       const floorY = h * 0.82;
-      ctx.fillStyle = '#0D0B0D';
-      ctx.fillRect(0, floorY, w, h - floorY);
-      ctx.strokeStyle = 'rgba(178, 138, 80, 0.11)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(0, floorY);
-      ctx.lineTo(w, floorY);
-      for (let i = -6; i <= 6; i++) {
-        ctx.moveTo(w * 0.5 + i * (w * 0.08), floorY);
-        ctx.lineTo(w * 0.5 + i * (w * 0.22), h);
-      }
-      ctx.stroke();
 
-      // Environment-specific architectural & lighting details
+      // Environment-specific dynamic lighting details
       const flickerBoost = 1 + tension * 0.85;
       const flicker1 = 0.78 + Math.sin(timeSec * 6.5 * flickerBoost) * (0.1 + tension * 0.08) + Math.sin(timeSec * 14.3) * 0.07;
       const flicker2 = 0.72 + Math.cos(timeSec * 5.2 * flickerBoost) * (0.14 + tension * 0.08) + Math.sin(timeSec * 19.1) * 0.08;
 
       if (envIndex === 1) {
-        // Moonlight through gothic windows
-        for (const wx of [w * 0.14, w * 0.86]) {
-          const beam = ctx.createLinearGradient(wx, h * 0.08, wx + 40, h * 0.85);
-          beam.addColorStop(0, 'rgba(130, 146, 169, 0.12)');
-          beam.addColorStop(1, 'rgba(130, 146, 169, 0)');
-          ctx.fillStyle = beam;
-          ctx.beginPath();
-          ctx.moveTo(wx - 36, h * 0.06);
-          ctx.lineTo(wx + 36, h * 0.06);
-          ctx.lineTo(wx + 95, h * 0.86);
-          ctx.lineTo(wx - 95, h * 0.86);
-          ctx.closePath();
-          ctx.fill();
-        }
         this.drawWallSconce(ctx, w * 0.34, h * 0.17, flicker1, 'rgba(178, 138, 80, 0.22)');
         this.drawWallSconce(ctx, w * 0.66, h * 0.17, flicker2, 'rgba(178, 138, 80, 0.22)');
       } else if (envIndex === 2) {
-        // Hallway perspective wainscoting & sputtering burgundy lamps
-        ctx.strokeStyle = 'rgba(178, 138, 80, 0.12)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(w * 0.05, h * 0.06, w * 0.9, floorY - h * 0.06);
         this.drawWallSconce(ctx, w * 0.22, h * 0.16, flicker1, 'rgba(196, 128, 72, 0.25)');
         this.drawWallSconce(ctx, w * 0.50, h * 0.13, flicker2, 'rgba(196, 128, 72, 0.20)');
         this.drawWallSconce(ctx, w * 0.78, h * 0.16, flicker1, 'rgba(196, 128, 72, 0.25)');
       } else {
-        // Environment 3: Cracked walls, cold moonlight, subtle red accent & silhouettes
-        ctx.strokeStyle = 'rgba(130, 146, 169, 0.16)';
-        ctx.lineWidth = 1.4;
-        const cracks = [
-          [[0.08, 0.12], [0.13, 0.28], [0.10, 0.42], [0.16, 0.60]],
-          [[0.91, 0.15], [0.85, 0.32], [0.88, 0.48], [0.82, 0.65]],
-          [[0.48, 0.02], [0.51, 0.14], [0.47, 0.22]]
-        ];
-        for (const path of cracks) {
-          ctx.beginPath();
-          path.forEach(([px, py], i) => {
-            if (i === 0) ctx.moveTo(px * w, py * h);
-            else ctx.lineTo(px * w, py * h);
-          });
-          ctx.stroke();
-        }
-
-        // Cold blue moonlight + blood-red central accent
-        const moonGlow = ctx.createRadialGradient(w * 0.5, h * 0.18, 20, w * 0.5, h * 0.3, w * 0.45);
-        moonGlow.addColorStop(0, 'rgba(130, 146, 169, 0.13)');
-        moonGlow.addColorStop(1, 'rgba(9, 9, 13, 0)');
-        ctx.fillStyle = moonGlow;
-        ctx.fillRect(0, 0, w, h);
-
         const redAccent = ctx.createRadialGradient(w * 0.5, h * 0.52, 10, w * 0.5, h * 0.52, w * 0.42);
         redAccent.addColorStop(0, `rgba(139, 32, 43, ${0.14 * flicker1})`);
         redAccent.addColorStop(1, 'rgba(139, 32, 43, 0)');
@@ -1749,9 +1770,11 @@
         this.el.root.classList.toggle('high-tension', urgentTimer > 0.1);
       }
 
-      this.envRenderer.update(dt, envIdx, this.timeElapsed);
-      this.envRenderer.render(envIdx, this.timeElapsed, lighting);
-      this.fxRenderer.updateAndRender(dt, this.pointerNormX, this.pointerNormY);
+      if (!document.hidden && this.state !== GAME_STATES.PAUSED) {
+        this.envRenderer.update(dt, envIdx, this.timeElapsed);
+        this.envRenderer.render(envIdx, this.timeElapsed, lighting);
+        this.fxRenderer.updateAndRender(dt, this.pointerNormX, this.pointerNormY);
+      }
 
       // Update active phase timers ONLY when not paused
       this.updatePhaseTimer(dt);
