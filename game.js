@@ -562,6 +562,7 @@
 
       this.gazeNormX = 0;
       this.gazeNormY = 0;
+      this.eventListeners = Object.create(null);
       this.targetGazeX = 0;
       this.targetGazeY = 0;
       this.pointerNormX = 0.5;
@@ -805,6 +806,53 @@
 
       // Keyboard Support
       window.addEventListener('keydown', (e) => this.handleKeydown(e));
+
+      // Auto-pause on tab hide / window blur during active gameplay
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+          if (this.state === GAME_STATES.OBSERVATION ||
+            this.state === GAME_STATES.LOOK_AWAY ||
+            this.state === GAME_STATES.REOBSERVATION) {
+            this.pauseGame();
+          }
+        } else {
+          this.lastFrameTime = performance.now();
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        if (this.state === GAME_STATES.OBSERVATION ||
+          this.state === GAME_STATES.LOOK_AWAY ||
+          this.state === GAME_STATES.REOBSERVATION) {
+          this.pauseGame();
+        }
+      });
+    }
+
+    on(eventName, handler) {
+      if (typeof handler !== 'function') return () => {};
+      if (!this.eventListeners[eventName]) {
+        this.eventListeners[eventName] = new Set();
+      }
+      this.eventListeners[eventName].add(handler);
+      return () => this.off(eventName, handler);
+    }
+
+    off(eventName, handler) {
+      const set = this.eventListeners[eventName];
+      if (set) set.delete(handler);
+    }
+
+    emit(eventName, payload) {
+      const set = this.eventListeners[eventName];
+      if (!set) return;
+      for (const fn of set) {
+        try {
+          fn(payload);
+        } catch (err) {
+          console.error(`Portrait Eyes event handler error (${eventName}):`, err);
+        }
+      }
     }
 
     handleKeydown(e) {
@@ -898,15 +946,17 @@
     }
 
     setState(nextState, force = false) {
-      const allowed = VALID_PHASE_TRANSITIONS[this.state];
+      const prevState = this.state;
+      const allowed = VALID_PHASE_TRANSITIONS[prevState];
       if (!force && allowed && !allowed.includes(nextState)) {
-        console.warn(`Portrait Eyes: Blocked invalid state transition ${this.state} -> ${nextState}`);
+        console.warn(`Portrait Eyes: Blocked invalid state transition ${prevState} -> ${nextState}`);
         return false;
       }
       this.state = nextState;
       if (nextState !== GAME_STATES.PAUSED) {
         this.showScreen(nextState);
       }
+      this.emit('state:change', { from: prevState, to: nextState, level: this.currentLevelIndex + 1 });
       return true;
     }
 
@@ -1258,6 +1308,11 @@
         global.SoundEngine.playSelect(true);
       }
       this.updateSelectionUI();
+      this.emit('portrait:toggle', {
+        id: portraitId,
+        selected: this.selectedIds.has(portraitId),
+        totalSelected: this.selectedIds.size
+      });
     }
 
     updateSelectionUI() {
@@ -1372,6 +1427,7 @@
         `<strong>${hits}/${cfg.changeCount}</strong> Found • <strong>${wrong}</strong> False • Accuracy: <strong>${accuracy}%</strong> • Score: <strong>${score}</strong>${bonusSuffix}`;
 
       this.setState(GAME_STATES.RESULTS);
+      this.emit('round:complete', { level: cfg.level, summary: this.lastRoundSummary });
 
       if (passed) {
         global.SoundEngine.playCorrect();
