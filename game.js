@@ -144,6 +144,8 @@
       this.fogBanks = [];
       this.silhouettes = [];
       this.particles = [];
+      this.lightningTimer = 7.5;
+      this.lightningFlash = 0;
       this.initParticles();
       this.resize();
     }
@@ -157,7 +159,8 @@
           r: 0.8 + Math.random() * 2.1,
           vx: (Math.random() - 0.5) * 0.014,
           vy: -0.005 - Math.random() * 0.012,
-          alpha: 0.15 + Math.random() * 0.4
+          alpha: 0.15 + Math.random() * 0.4,
+          phase: Math.random() * Math.PI * 2
         });
       }
       this.fogBanks = [];
@@ -189,7 +192,7 @@
 
     update(dt, envIndex, timeSec) {
       for (const d of this.dustMotes) {
-        d.x += d.vx * dt;
+        d.x += (d.vx + Math.sin(timeSec * 0.85 + d.phase) * 0.004) * dt;
         d.y += d.vy * dt;
         if (d.y < -0.02) d.y = 1.02;
         if (d.x < -0.02) d.x = 1.02;
@@ -207,6 +210,18 @@
           if (s.x < -0.15) s.dir = 1;
           s.alpha = 0.22 + Math.sin(timeSec * 0.7 + s.x * 5) * 0.1;
         }
+      }
+      if (envIndex === 3) {
+        if (this.lightningFlash > 0) {
+          this.lightningFlash = Math.max(0, this.lightningFlash - dt * 1.9);
+        }
+        this.lightningTimer -= dt;
+        if (this.lightningTimer <= 0) {
+          this.lightningFlash = 0.26;
+          this.lightningTimer = 8.5 + Math.random() * 7.5;
+        }
+      } else {
+        this.lightningFlash = 0;
       }
     }
 
@@ -323,6 +338,11 @@
         redAccent.addColorStop(1, 'rgba(139, 32, 43, 0)');
         ctx.fillStyle = redAccent;
         ctx.fillRect(0, 0, w, h);
+
+        if (this.lightningFlash > 0.005) {
+          ctx.fillStyle = `rgba(170, 192, 224, ${(this.lightningFlash * 0.35).toFixed(3)})`;
+          ctx.fillRect(0, 0, w, h);
+        }
       }
 
       // Moving background silhouettes (Env 2 & 3)
@@ -1478,6 +1498,10 @@
         pointerY: this.pointerNormY,
         tension: this.state === GAME_STATES.REOBSERVATION ? Math.max(0.25, urgentTimer) : urgentTimer
       };
+
+      if (this.el.root) {
+        this.el.root.classList.toggle('high-tension', urgentTimer > 0.1);
+      }
 
       this.envRenderer.update(dt, envIdx, this.timeElapsed);
       this.envRenderer.render(envIdx, this.timeElapsed, lighting);
