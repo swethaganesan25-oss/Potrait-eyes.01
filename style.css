@@ -787,6 +787,12 @@ body {
   filter: brightness(1.08);
 }
 
+.portrait-card.inspected-observe .portrait-index-tag {
+  border-color: var(--cream);
+  color: var(--cream);
+  background: rgba(72, 29, 41, 0.88);
+}
+
 .portrait-card canvas {
   width: 100%;
   height: auto;

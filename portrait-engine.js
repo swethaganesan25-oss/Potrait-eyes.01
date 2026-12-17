@@ -10,6 +10,14 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function statesDiffer(a, b) {
+    const keys = Object.keys(a);
+    for (const k of keys) {
+      if (a[k] !== b[k]) return true;
+    }
+    return false;
+  }
+
   function shuffleArray(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
@@ -1764,22 +1772,45 @@
       for (const idx of selectedIndices) {
         const p = roundPortraits[idx];
         const eligible = p.def.mutations.filter((m) => m.minLevel <= levelConfig.level);
-        const pool = eligible.length > 0 ? eligible : p.def.mutations;
-        const picked = pool[Math.floor(Math.random() * pool.length)];
+        const pool = shuffleArray(eligible.length > 0 ? eligible : p.def.mutations);
 
-        picked.apply(p.changedState);
+        let picked = null;
+        for (const candidate of pool) {
+          const probe = deepClone(p.originalState);
+          candidate.apply(probe);
+          if (statesDiffer(p.originalState, probe)) {
+            picked = candidate;
+            p.changedState = probe;
+            break;
+          }
+        }
+
+        if (!picked && pool.length > 0) {
+          picked = pool[0];
+          picked.apply(p.changedState);
+        }
+
         p.isChanged = true;
         p.changeType = picked.label;
         p.changeDescription = picked.desc;
 
-        // Level 3: 50% chance to compound a second non-conflicting subtle variation
+        // Level 3: 55% chance to compound a second non-conflicting subtle variation
         if (levelConfig.level >= 3 && Math.random() < 0.55) {
-          const secondPool = pool.filter((m) => m.key !== picked.key && m.key !== 'eyesClosed' && m.key !== 'expressionShift');
+          const secondPool = pool.filter((m) =>
+            m.key !== picked.key &&
+            m.key !== 'eyesClosed' &&
+            m.key !== 'expressionShift' &&
+            !(picked.key === 'eyesClosed' && m.key === 'clothingChange' && p.id === 'closed_eyes')
+          );
           if (secondPool.length > 0) {
             const second = secondPool[Math.floor(Math.random() * secondPool.length)];
-            second.apply(p.changedState);
-            p.changeType = picked.label + ' + ' + second.label;
-            p.changeDescription = picked.desc + ' ' + second.desc;
+            const compounded = deepClone(p.changedState);
+            second.apply(compounded);
+            if (statesDiffer(p.originalState, compounded)) {
+              p.changedState = compounded;
+              p.changeType = picked.label + ' + ' + second.label;
+              p.changeDescription = picked.desc + ' ' + second.desc;
+            }
           }
         }
 

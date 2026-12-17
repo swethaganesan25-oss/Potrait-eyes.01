@@ -991,6 +991,8 @@
 
         p.cardEl = card;
         p.displayCanvas = displayCanvas;
+        p.inspectedBefore = false;
+        p.inspectedAfter = false;
         grid.appendChild(card);
       });
     }
@@ -1064,6 +1066,7 @@
 
       // Swap rendered portraits to their post-look-away states (only changed ones actually differ)
       for (const p of this.roundPortraits) {
+        if (p.cardEl) p.cardEl.classList.remove('inspected-observe');
         this.blitPortraitCanvas(p.displayCanvas, p.changedCanvas);
       }
 
@@ -1157,6 +1160,8 @@
         else stars = 1;
       }
 
+      const inspectedCount = this.roundPortraits.filter((p) => p.inspectedBefore).length;
+
       this.lastRoundSummary = {
         hits,
         missed,
@@ -1165,6 +1170,7 @@
         accuracy,
         passed,
         stars,
+        inspectedCount,
         totalChanged: cfg.changeCount
       };
 
@@ -1301,6 +1307,12 @@
     // =========================================================================
     openInspectModal(portrait) {
       this.inspectedIndex = this.roundPortraits.findIndex((p) => p.id === portrait.id);
+      if (this.state === GAME_STATES.OBSERVATION) {
+        portrait.inspectedBefore = true;
+        if (portrait.cardEl) portrait.cardEl.classList.add('inspected-observe');
+      } else if (this.state === GAME_STATES.REOBSERVATION) {
+        portrait.inspectedAfter = true;
+      }
       global.PortraitEngine.renderHighResInspection(
         this.el.inspectCanvas,
         portrait,
