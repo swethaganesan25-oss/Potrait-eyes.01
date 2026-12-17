@@ -1606,11 +1606,16 @@
       // Select exactly changeCount unique indices
       const indices = shuffleArray(roundPortraits.map((_, i) => i));
       const selectedIndices = indices.slice(0, levelConfig.changeCount);
+      const usedMutationKeys = new Set();
 
       for (const idx of selectedIndices) {
         const p = roundPortraits[idx];
         const eligible = p.def.mutations.filter((m) => m.minLevel <= levelConfig.level);
-        const pool = orderMutationsByDifficulty(eligible.length > 0 ? eligible : p.def.mutations, levelConfig.level);
+        const rawPool = orderMutationsByDifficulty(eligible.length > 0 ? eligible : p.def.mutations, levelConfig.level);
+        // On Level 1, prioritize distinct anomaly types across the two changed portraits
+        const pool = levelConfig.level === 1
+          ? rawPool.filter((m) => !usedMutationKeys.has(m.key)).concat(rawPool.filter((m) => usedMutationKeys.has(m.key)))
+          : rawPool;
 
         let picked = null;
         for (const candidate of pool) {
@@ -1626,6 +1631,10 @@
         if (!picked && pool.length > 0) {
           picked = pool[0];
           picked.apply(p.changedState);
+        }
+
+        if (picked) {
+          usedMutationKeys.add(picked.key);
         }
 
         p.isChanged = true;

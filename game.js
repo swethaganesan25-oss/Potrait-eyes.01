@@ -1143,6 +1143,7 @@
       this.el.resultsControls.classList.add('hidden');
 
       if (cfg.level === 1 && !this.tutorialDismissed) {
+        this.updateLevelOneTutorial('OBSERVATION', cfg);
         this.el.tutorialToast.classList.remove('hidden');
       } else {
         this.el.tutorialToast.classList.add('hidden');
@@ -1205,11 +1206,28 @@
       this.el.phasePromptText.textContent = 'Which portraits have changed?';
       this.el.reobserveControls.classList.remove('hidden');
       this.el.resultsControls.classList.add('hidden');
+      if (cfg.level === 1 && !this.tutorialDismissed) {
+        this.updateLevelOneTutorial('REOBSERVATION', cfg);
+        this.el.tutorialToast.classList.remove('hidden');
+      } else {
+        this.el.tutorialToast.classList.add('hidden');
+      }
       this.updateSelectionUI();
 
       this.setState(GAME_STATES.REOBSERVATION);
       this.updateTimerHUD();
       global.SoundEngine.playReobservationStart();
+    }
+
+    updateLevelOneTutorial(phase, cfg) {
+      if (!this.el.tutorialToast) return;
+      const textEl = this.el.tutorialToast.querySelector('span');
+      if (!textEl) return;
+      if (phase === 'OBSERVATION') {
+        textEl.innerHTML = '<strong>Level 1 Guide:</strong> Click any portrait (or press <strong>1–6</strong>) to inspect its face &amp; details up close. Press <strong>READY NOW</strong> once memorized.';
+      } else if (phase === 'REOBSERVATION') {
+        textEl.innerHTML = `<strong>Level 1 Guide:</strong> Something shifted in the dark. Click the <strong>${cfg.changeCount} portraits</strong> that changed, then press <strong>CONFIRM</strong>.`;
+      }
     }
 
     togglePortraitSelection(portraitId) {
@@ -1313,6 +1331,7 @@
         : 'You missed what shifted in the dark.';
 
       this.el.reobserveControls.classList.add('hidden');
+      this.el.tutorialToast.classList.add('hidden');
       this.el.resultsControls.classList.remove('hidden');
       this.el.resultsInlineSummary.innerHTML =
         `<strong>${hits}/${cfg.changeCount}</strong> Found • <strong>${wrong}</strong> False • Accuracy: <strong>${accuracy}%</strong> • Score: <strong>${score}</strong>`;
