@@ -1608,12 +1608,15 @@
       const selectedIndices = indices.slice(0, levelConfig.changeCount);
       const usedMutationKeys = new Set();
       let guaranteedTier2Applied = false;
+      let guaranteedTier3Applied = false;
+      let compoundCount = 0;
 
-      for (const idx of selectedIndices) {
+      for (let slot = 0; slot < selectedIndices.length; slot++) {
+        const idx = selectedIndices[slot];
         const p = roundPortraits[idx];
         const eligible = p.def.mutations.filter((m) => m.minLevel <= levelConfig.level);
         const rawPool = orderMutationsByDifficulty(eligible.length > 0 ? eligible : p.def.mutations, levelConfig.level);
-        // On Level 1, prioritize distinct anomaly types; on Level 2, ensure at least one Level 2 environmental/shadow anomaly
+        // Level 1: distinct types; Level 2: >=1 tier-2 anomaly; Level 3: >=1 tier-3 attire/crimson anomaly
         let pool = rawPool;
         if (levelConfig.level === 1) {
           pool = rawPool.filter((m) => !usedMutationKeys.has(m.key)).concat(rawPool.filter((m) => usedMutationKeys.has(m.key)));
@@ -1622,6 +1625,12 @@
           if (tier2.length > 0) {
             pool = tier2.concat(rawPool.filter((m) => m.minLevel !== 2));
             guaranteedTier2Applied = true;
+          }
+        } else if (levelConfig.level === 3 && !guaranteedTier3Applied) {
+          const tier3 = rawPool.filter((m) => m.minLevel === 3);
+          if (tier3.length > 0) {
+            pool = tier3.concat(rawPool.filter((m) => m.minLevel !== 3));
+            guaranteedTier3Applied = true;
           }
         }
 
@@ -1650,10 +1659,12 @@
         p.changeDescription = picked.desc;
 
         // Level 3+: configurable chance to compound a second non-conflicting subtle variation
+        // Guarantee at least one compounded anomaly on the last slot if none occurred yet
         const compoundChance = typeof levelConfig.compoundChance === 'number'
           ? levelConfig.compoundChance
           : (levelConfig.level >= 3 ? 0.55 : 0);
-        if (compoundChance > 0 && Math.random() < compoundChance) {
+        const forceCompound = levelConfig.level >= 3 && slot === selectedIndices.length - 1 && compoundCount === 0;
+        if (compoundChance > 0 && (forceCompound || Math.random() < compoundChance)) {
           const secondPool = pool.filter((m) =>
             m.key !== picked.key &&
             m.key !== 'eyesClosed' &&
@@ -1668,6 +1679,7 @@
               p.changedState = compounded;
               p.changeType = picked.label + ' + ' + second.label;
               p.changeDescription = picked.desc + ' ' + second.desc;
+              compoundCount++;
             }
           }
         }

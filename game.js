@@ -605,6 +605,7 @@
         fxCanvas: $('fx-canvas'),
         menuCentralCanvas: $('menu-central-canvas'),
         cinematicCanvas: $('cinematic-portrait-canvas'),
+        cinematicCaption: $('cinematic-caption'),
 
         screens: {
           MENU: $('screen-menu'),
@@ -1203,9 +1204,11 @@
       this.lastWarningSecond = -1;
 
       this.el.hudPhaseLabel.textContent = 'REOBSERVATION';
-      this.el.phasePromptText.textContent = cfg.level === 2
-        ? 'The whispers fade—which shadows or details shifted?'
-        : 'Which portraits have changed?';
+      this.el.phasePromptText.textContent = cfg.level === 3
+        ? 'The sanctum bleeds. Identify all 4 portraits that shifted.'
+        : cfg.level === 2
+          ? 'The whispers fade—which shadows or details shifted?'
+          : 'Which portraits have changed?';
       this.el.reobserveControls.classList.remove('hidden');
       this.el.resultsControls.classList.add('hidden');
       if (cfg.level === 1 && !this.tutorialDismissed) {
@@ -1425,6 +1428,14 @@
     }
 
     showCinematicEnding() {
+      const summary = this.lastRoundSummary;
+      if (this.el.cinematicCaption && summary) {
+        if (summary.stars === 3) {
+          this.el.cinematicCaption.textContent = 'Not a single deception escaped your gaze. The final frame shatters, releasing every trapped soul in Blackwood Manor…';
+        } else {
+          this.el.cinematicCaption.textContent = 'The final frame parts the darkness. Though shadows clung to the sanctum, you survived the gaze of Blackwood Manor…';
+        }
+      }
       global.PortraitEngine.renderCentralMenuPortrait(this.el.cinematicCanvas, 0, 0, true);
       this.setState(GAME_STATES.CINEMATIC);
       this.triggerScreenShake();
