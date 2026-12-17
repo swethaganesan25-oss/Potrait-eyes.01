@@ -33,6 +33,32 @@
     };
   }
 
+  function drawRoundedRectPath(ctx, x, y, w, h, radii) {
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, radii);
+      return;
+    }
+    const r = Array.isArray(radii)
+      ? radii
+      : [radii || 0, radii || 0, radii || 0, radii || 0];
+    const [tl, tr, br, bl] = [
+      Math.min(r[0] || 0, w / 2, h / 2),
+      Math.min(r[1] || 0, w / 2, h / 2),
+      Math.min(r[2] || 0, w / 2, h / 2),
+      Math.min(r[3] || 0, w / 2, h / 2)
+    ];
+    ctx.moveTo(x + tl, y);
+    ctx.lineTo(x + w - tr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+    ctx.lineTo(x + w, y + h - br);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+    ctx.lineTo(x + bl, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+    ctx.lineTo(x, y + tl);
+    ctx.quadraticCurveTo(x, y, x + tl, y);
+    ctx.closePath();
+  }
+
   /**
    * 16 Unique Original Portraits covering all 15 required categories + 1 bonus portrait.
    */
@@ -771,7 +797,7 @@
       const wy = y + h * 0.12;
       ctx.fillStyle = 'rgba(130, 146, 169, 0.16)';
       ctx.beginPath();
-      ctx.roundRect(wx, wy, w * 0.24, h * 0.38, [w * 0.12, w * 0.12, 2, 2]);
+      drawRoundedRectPath(ctx, wx, wy, w * 0.24, h * 0.38, [w * 0.12, w * 0.12, 2, 2]);
       ctx.fill();
       ctx.strokeStyle = 'rgba(9, 9, 13, 0.7)';
       ctx.lineWidth = 2.5;
@@ -1288,7 +1314,7 @@
       // High ruffled lace collar
       ctx.fillStyle = alt ? '#18151A' : '#CFC3B0';
       ctx.beginPath();
-      ctx.roundRect(-24, 6, 48, 26, 6);
+      drawRoundedRectPath(ctx, -24, 6, 48, 26, 6);
       ctx.fill();
       ctx.fillStyle = alt ? crimson : gold;
       ctx.beginPath();
@@ -1441,7 +1467,7 @@
     } else if (def.id === 'mysterious_girl') {
       ctx.fillStyle = '#191418';
       ctx.beginPath();
-      ctx.roundRect(-42, -52, 84, 96, 36);
+      drawRoundedRectPath(ctx, -42, -52, 84, 96, 36);
       ctx.fill();
     }
 
@@ -1654,6 +1680,8 @@
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.clearRect(0, 0, width, height);
 
     const fw = Math.round(width * 0.085);

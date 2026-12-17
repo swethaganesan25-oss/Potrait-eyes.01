@@ -178,11 +178,13 @@
 
     resize() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.canvas.width = Math.floor(window.innerWidth * dpr);
-      this.canvas.height = Math.floor(window.innerHeight * dpr);
+      const w = Math.max(1, window.innerWidth || 1);
+      const h = Math.max(1, window.innerHeight || 1);
+      this.canvas.width = Math.floor(w * dpr);
+      this.canvas.height = Math.floor(h * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      this.w = window.innerWidth;
-      this.h = window.innerHeight;
+      this.w = w;
+      this.h = h;
     }
 
     update(dt, envIndex, timeSec) {
@@ -394,8 +396,14 @@
     }
 
     resize() {
-      this.canvas.width = window.innerWidth;
-      this.canvas.height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, window.innerWidth || 1);
+      const h = Math.max(1, window.innerHeight || 1);
+      this.canvas.width = Math.floor(w * dpr);
+      this.canvas.height = Math.floor(h * dpr);
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.w = w;
+      this.h = h;
     }
 
     burst() {
@@ -403,8 +411,8 @@
       this.particles = [];
       for (let i = 0; i < 70; i++) {
         this.particles.push({
-          x: Math.random() * this.canvas.width,
-          y: this.canvas.height * (0.4 + Math.random() * 0.6),
+          x: Math.random() * this.w,
+          y: this.h * (0.4 + Math.random() * 0.6),
           vx: (Math.random() - 0.5) * 45,
           vy: -35 - Math.random() * 85,
           r: 1.5 + Math.random() * 2.8,
@@ -416,20 +424,20 @@
 
     stop() {
       this.active = false;
-      this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      this.ctx.clearRect(0, 0, this.w, this.h);
     }
 
     updateAndRender(dt) {
       if (!this.active) return;
       const ctx = this.ctx;
-      ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+      ctx.clearRect(0, 0, this.w, this.h);
       for (const p of this.particles) {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.alpha -= dt * 0.22;
         if (p.alpha <= 0 || p.y < -10) {
-          p.y = this.canvas.height + 10;
-          p.x = Math.random() * this.canvas.width;
+          p.y = this.h + 10;
+          p.x = Math.random() * this.w;
           p.alpha = 0.65;
         }
         ctx.globalAlpha = Math.max(0, p.alpha);
@@ -895,7 +903,7 @@
         const displayCanvas = document.createElement('canvas');
         displayCanvas.width = 320;
         displayCanvas.height = 410;
-        displayCanvas.getContext('2d').drawImage(p.originalCanvas, 0, 0);
+        this.blitPortraitCanvas(displayCanvas, p.originalCanvas);
 
         const indexTag = document.createElement('span');
         indexTag.className = 'portrait-index-tag';
@@ -945,6 +953,16 @@
         p.displayCanvas = displayCanvas;
         grid.appendChild(card);
       });
+    }
+
+    blitPortraitCanvas(targetCanvas, sourceCanvas) {
+      if (!targetCanvas || !sourceCanvas) return;
+      const ctx = targetCanvas.getContext('2d');
+      if (!ctx) return;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.clearRect(0, 0, targetCanvas.width, targetCanvas.height);
+      ctx.drawImage(sourceCanvas, 0, 0, targetCanvas.width, targetCanvas.height);
     }
 
     beginObservationPhase(cfg) {
@@ -1006,9 +1024,7 @@
 
       // Swap rendered portraits to their post-look-away states (only changed ones actually differ)
       for (const p of this.roundPortraits) {
-        const ctx = p.displayCanvas.getContext('2d');
-        ctx.clearRect(0, 0, p.displayCanvas.width, p.displayCanvas.height);
-        ctx.drawImage(p.changedCanvas, 0, 0);
+        this.blitPortraitCanvas(p.displayCanvas, p.changedCanvas);
       }
 
       this.phaseTotalDuration = cfg.identifyDuration;
