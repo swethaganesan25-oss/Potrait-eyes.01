@@ -21,6 +21,13 @@
     FINAL_VICTORY: 'FINAL_VICTORY'
   };
 
+  const VALID_PHASE_TRANSITIONS = {
+    OBSERVATION: [GAME_STATES.LOOK_AWAY, GAME_STATES.PAUSED, GAME_STATES.MENU],
+    LOOK_AWAY: [GAME_STATES.REOBSERVATION, GAME_STATES.PAUSED, GAME_STATES.MENU],
+    REOBSERVATION: [GAME_STATES.RESULTS, GAME_STATES.PAUSED, GAME_STATES.MENU],
+    RESULTS: [GAME_STATES.LEVEL_COMPLETE, GAME_STATES.GAME_OVER, GAME_STATES.CINEMATIC, GAME_STATES.PAUSED, GAME_STATES.MENU]
+  };
+
   const LEVEL_CONFIGS = [
     {
       level: 1,
@@ -876,11 +883,17 @@
         st === GAME_STATES.RESULTS;
     }
 
-    setState(nextState) {
+    setState(nextState, force = false) {
+      const allowed = VALID_PHASE_TRANSITIONS[this.state];
+      if (!force && allowed && !allowed.includes(nextState)) {
+        console.warn(`Portrait Eyes: Blocked invalid state transition ${this.state} -> ${nextState}`);
+        return false;
+      }
       this.state = nextState;
       if (nextState !== GAME_STATES.PAUSED) {
         this.showScreen(nextState);
       }
+      return true;
     }
 
     showScreen(stateKey) {
@@ -905,7 +918,8 @@
       this.fxRenderer.stop();
       global.SoundEngine.setDucking(false);
       global.SoundEngine.stopAmbience();
-      this.setState(GAME_STATES.MENU);
+      this.pausedFromState = null;
+      this.setState(GAME_STATES.MENU, true);
       this.renderCentralMenuPortrait();
     }
 
@@ -913,7 +927,7 @@
       this.fxRenderer.stop();
       global.SoundEngine.stopAmbience();
       this.renderLevelSelectCards();
-      this.setState(GAME_STATES.LEVEL_SELECT);
+      this.setState(GAME_STATES.LEVEL_SELECT, true);
     }
 
     renderLevelSelectCards() {
@@ -1125,13 +1139,19 @@
         this.el.tutorialToast.classList.add('hidden');
       }
 
-      this.setState(GAME_STATES.OBSERVATION);
+      this.el.btnSkipObserve.disabled = false;
+      this.el.btnConfirmSelection.disabled = false;
+      this.el.btnResultsContinue.disabled = false;
+
+      this.setState(GAME_STATES.OBSERVATION, true);
       this.updateTimerHUD();
       global.SoundEngine.playObservationStart();
     }
 
     beginLookAwayPhase() {
+      if (this.state !== GAME_STATES.OBSERVATION) return;
       const cfg = LEVEL_CONFIGS[this.currentLevelIndex];
+      this.el.btnSkipObserve.disabled = true;
       this.closeInspectModal();
       this.el.btnSkipObserve.classList.add('hidden');
       this.el.tutorialToast.classList.add('hidden');
@@ -1153,6 +1173,7 @@
     }
 
     beginReobservationPhase() {
+      if (this.state !== GAME_STATES.LOOK_AWAY) return;
       const cfg = LEVEL_CONFIGS[this.currentLevelIndex];
       this.showingChangedState = true;
       this.el.overlayLookAway.classList.add('hidden');
@@ -1183,6 +1204,7 @@
     }
 
     togglePortraitSelection(portraitId) {
+      if (this.state !== GAME_STATES.REOBSERVATION) return;
       const portrait = this.roundPortraits.find((p) => p.id === portraitId);
       if (!portrait) return;
 
@@ -1206,6 +1228,8 @@
     }
 
     submitSelections() {
+      if (this.state !== GAME_STATES.REOBSERVATION) return;
+      this.el.btnConfirmSelection.disabled = true;
       this.closeInspectModal();
       const cfg = LEVEL_CONFIGS[this.currentLevelIndex];
 
@@ -1319,8 +1343,10 @@
     }
 
     advanceAfterResults() {
+      if (this.state !== GAME_STATES.RESULTS) return;
       const summary = this.lastRoundSummary;
       if (!summary) return;
+      this.el.btnResultsContinue.disabled = true;
 
       global.SoundEngine.stopAmbience();
 
