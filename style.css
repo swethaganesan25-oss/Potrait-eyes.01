@@ -205,6 +205,14 @@ body {
   transform: translateY(0);
 }
 
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.portrait-inspect-btn:focus-visible,
+.modal-close-btn:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
 .btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -761,17 +769,17 @@ body {
 }
 
 .portrait-grid.cols-3 {
-  grid-template-columns: repeat(3, minmax(150px, 235px));
+  grid-template-columns: repeat(3, minmax(140px, min(235px, 26vh)));
   justify-content: center;
 }
 
 .portrait-grid.cols-4 {
-  grid-template-columns: repeat(4, minmax(140px, 215px));
+  grid-template-columns: repeat(4, minmax(130px, min(215px, 24vh)));
   justify-content: center;
 }
 
 .portrait-grid.cols-5 {
-  grid-template-columns: repeat(5, minmax(125px, 195px));
+  grid-template-columns: repeat(5, minmax(115px, min(190px, 22vh)));
   justify-content: center;
 }
 
@@ -1090,13 +1098,16 @@ body {
   flex-direction: column;
   align-items: center;
   max-width: 420px;
+  max-height: 92vh;
+  overflow-y: auto;
   width: 100%;
   animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #inspect-canvas {
-  width: 100%;
-  max-width: 340px;
+  width: auto;
+  max-width: min(340px, 100%);
+  max-height: 62vh;
   height: auto;
   border-radius: 3px;
 }
@@ -1308,6 +1319,35 @@ body {
   .hud-left, .hud-center, .hud-right {
     justify-content: center;
     flex-wrap: wrap;
+  }
+}
+
+@media (hover: none) {
+  .portrait-inspect-btn {
+    opacity: 0.9;
+  }
+}
+
+@media (max-height: 760px) {
+  #screen-gameplay.active {
+    padding: 8px 16px 10px;
+  }
+  .hud-bar {
+    padding: 7px 14px;
+  }
+  .prompt-banner {
+    margin-top: 6px;
+    min-height: 26px;
+  }
+  .phase-prompt-text {
+    font-size: 1.05rem;
+  }
+  .portrait-grid {
+    gap: 10px;
+  }
+  .portrait-nameplate {
+    font-size: 0.7rem;
+    margin-top: 3px;
   }
 }
 
