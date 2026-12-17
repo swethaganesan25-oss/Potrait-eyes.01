@@ -1607,15 +1607,23 @@
       const indices = shuffleArray(roundPortraits.map((_, i) => i));
       const selectedIndices = indices.slice(0, levelConfig.changeCount);
       const usedMutationKeys = new Set();
+      let guaranteedTier2Applied = false;
 
       for (const idx of selectedIndices) {
         const p = roundPortraits[idx];
         const eligible = p.def.mutations.filter((m) => m.minLevel <= levelConfig.level);
         const rawPool = orderMutationsByDifficulty(eligible.length > 0 ? eligible : p.def.mutations, levelConfig.level);
-        // On Level 1, prioritize distinct anomaly types across the two changed portraits
-        const pool = levelConfig.level === 1
-          ? rawPool.filter((m) => !usedMutationKeys.has(m.key)).concat(rawPool.filter((m) => usedMutationKeys.has(m.key)))
-          : rawPool;
+        // On Level 1, prioritize distinct anomaly types; on Level 2, ensure at least one Level 2 environmental/shadow anomaly
+        let pool = rawPool;
+        if (levelConfig.level === 1) {
+          pool = rawPool.filter((m) => !usedMutationKeys.has(m.key)).concat(rawPool.filter((m) => usedMutationKeys.has(m.key)));
+        } else if (levelConfig.level === 2 && !guaranteedTier2Applied) {
+          const tier2 = rawPool.filter((m) => m.minLevel === 2);
+          if (tier2.length > 0) {
+            pool = tier2.concat(rawPool.filter((m) => m.minLevel !== 2));
+            guaranteedTier2Applied = true;
+          }
+        }
 
         let picked = null;
         for (const candidate of pool) {

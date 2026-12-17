@@ -1203,7 +1203,9 @@
       this.lastWarningSecond = -1;
 
       this.el.hudPhaseLabel.textContent = 'REOBSERVATION';
-      this.el.phasePromptText.textContent = 'Which portraits have changed?';
+      this.el.phasePromptText.textContent = cfg.level === 2
+        ? 'The whispers fade—which shadows or details shifted?'
+        : 'Which portraits have changed?';
       this.el.reobserveControls.classList.remove('hidden');
       this.el.resultsControls.classList.add('hidden');
       if (cfg.level === 1 && !this.tutorialDismissed) {
@@ -1265,25 +1267,22 @@
       let wrong = 0;
       let score = 0;
       let streak = 0;
+      let maxStreak = 0;
 
-      for (const p of this.roundPortraits) {
-        const isSelected = this.selectedIds.has(p.id);
+      // Evaluate player's selection order so Level 2+ combo streak tracks true pick sequence
+      for (const id of this.selectedIds) {
+        const p = this.roundPortraits.find((item) => item.id === id);
+        if (!p) continue;
         p.cardEl.classList.remove('selected');
-
-        if (p.isChanged && isSelected) {
+        if (p.isChanged) {
           hits++;
           streak++;
+          maxStreak = Math.max(maxStreak, streak);
           const comboBonus = cfg.comboBonusStep > 0 ? (streak - 1) * cfg.comboBonusStep : 0;
           score += cfg.pointsPerHit + comboBonus;
           p.cardEl.classList.add('res-correct');
           this.attachResultBadge(p.cardEl, 'correct', `CHANGED: ${p.changeType}`);
-        } else if (p.isChanged && !isSelected) {
-          missed++;
-          streak = 0;
-          score -= cfg.missPenalty;
-          p.cardEl.classList.add('res-missed');
-          this.attachResultBadge(p.cardEl, 'missed', `MISSED: ${p.changeType}`);
-        } else if (!p.isChanged && isSelected) {
+        } else {
           wrong++;
           streak = 0;
           score -= cfg.wrongPenalty;
@@ -1292,10 +1291,20 @@
         }
       }
 
+      for (const p of this.roundPortraits) {
+        if (p.isChanged && !this.selectedIds.has(p.id)) {
+          missed++;
+          streak = 0;
+          score -= cfg.missPenalty;
+          p.cardEl.classList.add('res-missed');
+          this.attachResultBadge(p.cardEl, 'missed', `MISSED: ${p.changeType}`);
+        }
+      }
+
       const timeBonus = hits > 0 ? Math.round(Math.max(0, this.phaseTimer) * (cfg.timeBonusRate || 5)) : 0;
       score = Math.max(0, score + timeBonus);
       this.roundScore = score;
-      this.comboCount = streak;
+      this.comboCount = maxStreak;
 
       const denominator = cfg.changeCount + wrong;
       const accuracy = denominator > 0 ? Math.round((hits / denominator) * 100) : 0;
@@ -1324,7 +1333,7 @@
 
       // Update HUD & inline results summary
       this.el.hudScore.textContent = String(score);
-      this.el.hudCombo.textContent = `x${Math.max(1, streak)}`;
+      this.el.hudCombo.textContent = `x${Math.max(1, maxStreak)}`;
       this.el.hudPhaseLabel.textContent = 'RESULTS';
       this.el.phasePromptText.textContent = passed
         ? 'Your eyes saw through the deception.'
