@@ -18,6 +18,15 @@
     return false;
   }
 
+  function orderMutationsByDifficulty(pool, level) {
+    const weighted = pool.map((m) => {
+      const tierBoost = level >= 2 && m.minLevel === level ? 2.2 : (1 + (m.minLevel - 1) * 0.6);
+      return { mutation: m, sortScore: Math.random() * tierBoost };
+    });
+    weighted.sort((a, b) => b.sortScore - a.sortScore);
+    return weighted.map((entry) => entry.mutation);
+  }
+
   function shuffleArray(arr) {
     const copy = arr.slice();
     for (let i = copy.length - 1; i > 0; i--) {
@@ -1601,7 +1610,7 @@
       for (const idx of selectedIndices) {
         const p = roundPortraits[idx];
         const eligible = p.def.mutations.filter((m) => m.minLevel <= levelConfig.level);
-        const pool = shuffleArray(eligible.length > 0 ? eligible : p.def.mutations);
+        const pool = orderMutationsByDifficulty(eligible.length > 0 ? eligible : p.def.mutations, levelConfig.level);
 
         let picked = null;
         for (const candidate of pool) {
@@ -1623,8 +1632,11 @@
         p.changeType = picked.label;
         p.changeDescription = picked.desc;
 
-        // Level 3: 55% chance to compound a second non-conflicting subtle variation
-        if (levelConfig.level >= 3 && Math.random() < 0.55) {
+        // Level 3+: configurable chance to compound a second non-conflicting subtle variation
+        const compoundChance = typeof levelConfig.compoundChance === 'number'
+          ? levelConfig.compoundChance
+          : (levelConfig.level >= 3 ? 0.55 : 0);
+        if (compoundChance > 0 && Math.random() < compoundChance) {
           const secondPool = pool.filter((m) =>
             m.key !== picked.key &&
             m.key !== 'eyesClosed' &&

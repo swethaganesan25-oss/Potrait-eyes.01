@@ -44,6 +44,9 @@
       pointsPerHit: 150,
       wrongPenalty: 75,
       missPenalty: 50,
+      comboBonusStep: 0,
+      timeBonusRate: 4,
+      compoundChance: 0,
       minHitsToPass: 2,
       minAccuracyToPass: 60
     },
@@ -62,6 +65,9 @@
       pointsPerHit: 200,
       wrongPenalty: 100,
       missPenalty: 65,
+      comboBonusStep: 50,
+      timeBonusRate: 5,
+      compoundChance: 0,
       minHitsToPass: 2,
       minAccuracyToPass: 55
     },
@@ -80,6 +86,9 @@
       pointsPerHit: 250,
       wrongPenalty: 120,
       missPenalty: 80,
+      comboBonusStep: 75,
+      timeBonusRate: 6,
+      compoundChance: 0.55,
       minHitsToPass: 3,
       minAccuracyToPass: 60
     }
@@ -1246,7 +1255,7 @@
         if (p.isChanged && isSelected) {
           hits++;
           streak++;
-          const comboBonus = cfg.level >= 2 ? (streak - 1) * 50 : 0;
+          const comboBonus = cfg.comboBonusStep > 0 ? (streak - 1) * cfg.comboBonusStep : 0;
           score += cfg.pointsPerHit + comboBonus;
           p.cardEl.classList.add('res-correct');
           this.attachResultBadge(p.cardEl, 'correct', `CHANGED: ${p.changeType}`);
@@ -1265,7 +1274,7 @@
         }
       }
 
-      const timeBonus = hits > 0 ? Math.round(Math.max(0, this.phaseTimer) * 5) : 0;
+      const timeBonus = hits > 0 ? Math.round(Math.max(0, this.phaseTimer) * (cfg.timeBonusRate || 5)) : 0;
       score = Math.max(0, score + timeBonus);
       this.roundScore = score;
       this.comboCount = streak;
