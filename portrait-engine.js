@@ -67,6 +67,22 @@
     ctx.closePath();
   }
 
+  function createBaseState(overrides) {
+    return Object.assign({
+      eyeGaze: 'center',
+      eyesClosed: false,
+      mouthMode: 'neutral',
+      headTilt: 0,
+      partialShadow: false,
+      bgObject: null,
+      companionPresent: true,
+      silhouetteBehind: false,
+      clothingVariant: 0,
+      browMode: 'neutral',
+      emergeEyes: false
+    }, overrides || {});
+  }
+
   /**
    * 16 Unique Original Portraits covering all 15 required categories + 1 bonus portrait.
    */
@@ -83,19 +99,7 @@
       eyeColor: '#5B6E7D',
       bgPalette: ['#1E1815', '#0D0B0A'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Shifted Gaze', desc: 'His eyes now glance sharply to the side.', apply: (s) => { s.eyeGaze = 'left'; } },
         { key: 'eyesClosed', minLevel: 1, label: 'Closed Eyes', desc: 'His weary eyes have shut completely.', apply: (s) => { s.eyesClosed = true; } },
@@ -118,19 +122,7 @@
       eyeColor: '#B27C3A',
       bgPalette: ['#23161D', '#0B090D'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Shifted Gaze', desc: 'Her amber eyes dart silently toward the corner.', apply: (s) => { s.eyeGaze = 'right'; } },
         { key: 'subtleSmile', minLevel: 1, label: 'Subtle Smile', desc: 'Her lips curl into a secretive smirk.', apply: (s) => { s.mouthMode = 'smile'; } },
@@ -152,19 +144,7 @@
       eyeColor: '#3A2E2A',
       bgPalette: ['#1B1E24', '#0A0B0F'],
       hasCompanion: true, // Holds small wooden doll/horse
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Shifted Gaze', desc: 'The child looks sideways as if hearing footsteps.', apply: (s) => { s.eyeGaze = 'left'; } },
         { key: 'subtleSmile', minLevel: 1, label: 'Eerie Smile', desc: 'His innocent expression shifts to a wide unnatural grin.', apply: (s) => { s.mouthMode = 'strangeSmile'; } },
@@ -186,19 +166,7 @@
       eyeColor: '#4B5D55',
       bgPalette: ['#24171A', '#0D090B'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Sideways Glance', desc: 'His eyes peer suspiciously to the right.', apply: (s) => { s.eyeGaze = 'right'; } },
         { key: 'expressionShift', minLevel: 1, label: 'Stern Scowl', desc: 'His brow furrows sharply in sudden anger.', apply: (s) => { s.browMode = 'furrowed'; s.mouthMode = 'tense'; } },
@@ -220,19 +188,7 @@
       eyeColor: '#697782',
       bgPalette: ['#1B171D', '#0A090C'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesClosed', minLevel: 1, label: 'Closed Eyes', desc: 'Her pale eyes have slowly drifted shut.', apply: (s) => { s.eyesClosed = true; } },
         { key: 'subtleSmile', minLevel: 1, label: 'Crooked Smile', desc: 'Her pursed mouth curves into a thin, knowing grin.', apply: (s) => { s.mouthMode = 'smile'; } },
@@ -254,19 +210,7 @@
       eyeColor: '#09090D',
       bgPalette: ['#15161B', '#08080B'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'headTilt', minLevel: 1, label: 'Head Tilted', desc: 'The blank face tilts menacingly to the side.', apply: (s) => { s.headTilt = -0.13; } },
         { key: 'expressionShift', minLevel: 1, label: 'Emerging Eyes', desc: 'Two hollow, dark eyes press faintly through the blank face.', apply: (s) => { s.emergeEyes = true; } },
@@ -288,19 +232,7 @@
       eyeColor: '#768EA6',
       bgPalette: ['#151B24', '#08090E'],
       hasCompanion: true, // White moth / moonlit rose behind
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Cold Glance', desc: 'Her icy blue eyes shifted sideways.', apply: (s) => { s.eyeGaze = 'right'; } },
         { key: 'expressionShift', minLevel: 1, label: 'Silent Gasp', desc: 'Her bloodless lips parted in a silent gasp.', apply: (s) => { s.mouthMode = 'parted'; s.browMode = 'wide'; } },
@@ -322,19 +254,7 @@
       eyeColor: '#5B4535',
       bgPalette: ['#2D141B', '#0B080A'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Sideways Gaze', desc: 'The monarch glares off toward the left.', apply: (s) => { s.eyeGaze = 'left'; } },
         { key: 'subtleSmile', minLevel: 1, label: 'Cruel Smile', desc: 'A cold, mocking smile pulls at his mouth.', apply: (s) => { s.mouthMode = 'smile'; } },
@@ -356,19 +276,7 @@
       eyeColor: '#3F564F',
       bgPalette: ['#1E161E', '#09080C'],
       hasCompanion: true, // Holds red rose / porcelain charm
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'headTilt', minLevel: 1, label: 'Tilted Head', desc: 'Her head cocked unnaturally to the side.', apply: (s) => { s.headTilt = 0.125; } },
         { key: 'subtleSmile', minLevel: 1, label: 'Strange Smile', desc: 'Her solemn mouth stretched into a wide eerie smile.', apply: (s) => { s.mouthMode = 'strangeSmile'; } },
@@ -390,19 +298,7 @@
       eyeColor: '#D8C8AA',
       bgPalette: ['#1D212B', '#09090D'],
       hasCompanion: true, // Pale clasped hands visible
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: true, // Hood originally pitch dark inside!
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState({ eyesClosed: true }), // Hood originally pitch dark inside!
       mutations: [
         { key: 'expressionShift', minLevel: 1, label: 'Pinpoint Eyes', desc: 'Two pale watching eyes opened inside the dark hood.', apply: (s) => { s.eyesClosed = false; s.emergeEyes = true; } },
         { key: 'headTilt', minLevel: 1, label: 'Bent Hood', desc: 'The hooded silhouette tilted forward curiously.', apply: (s) => { s.headTilt = -0.11; } },
@@ -424,19 +320,7 @@
       eyeColor: '#4A3A2E',
       bgPalette: ['#201A15', '#0B0908'],
       hasCompanion: true, // Palette & brush in hand
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Sideways Gaze', desc: 'The painter’s intense eyes shifted toward the easel.', apply: (s) => { s.eyeGaze = 'left'; } },
         { key: 'expressionShift', minLevel: 1, label: 'Wide-Eyed Stare', desc: 'His brows shot up in sudden alarm.', apply: (s) => { s.browMode = 'wide'; s.mouthMode = 'parted'; } },
@@ -458,19 +342,7 @@
       eyeColor: '#8B202B', // Unsettling crimson/dark amber when opened!
       bgPalette: ['#171923', '#09090D'],
       hasCompanion: true, // Lit taper candle beside him
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: true, // ORIGINALLY CLOSED!
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState({ eyesClosed: true }), // ORIGINALLY CLOSED!
       mutations: [
         { key: 'eyesClosed', minLevel: 1, label: 'Eyes Opened', desc: 'The Sleeper’s eyes snapped wide open and stare at you.', apply: (s) => { s.eyesClosed = false; } },
         { key: 'subtleSmile', minLevel: 1, label: 'Sleepwalker Smile', desc: 'A quiet, unsettling smile formed while his eyes stayed shut.', apply: (s) => { s.mouthMode = 'smile'; } },
@@ -492,19 +364,7 @@
       eyeColor: '#6D7A56',
       bgPalette: ['#28131A', '#0A080C'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'strangeSmile', // ORIGINALLY HAS STRANGE SMILE!
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'raised',
-        emergeEyes: false
-      },
+      baseState: createBaseState({ mouthMode: 'strangeSmile', browMode: 'raised' }), // ORIGINALLY HAS STRANGE SMILE!
       mutations: [
         { key: 'expressionShift', minLevel: 1, label: 'Smile Vanished', desc: 'His strange grin dropped into a cold, deadpan stare.', apply: (s) => { s.mouthMode = 'neutral'; s.browMode = 'neutral'; } },
         { key: 'eyesSideways', minLevel: 1, label: 'Sideways Leer', desc: 'His eyes shifted sideways while keeping that grin.', apply: (s) => { s.eyeGaze = 'left'; } },
@@ -526,19 +386,7 @@
       eyeColor: '#8292A9',
       bgPalette: ['#171D26', '#09090D'],
       hasCompanion: false,
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'parted', // ORIGINALLY STARTLED / UNUSUAL!
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'wide',
-        emergeEyes: false
-      },
+      baseState: createBaseState({ mouthMode: 'parted', browMode: 'wide' }), // ORIGINALLY STARTLED / UNUSUAL!
       mutations: [
         { key: 'expressionShift', minLevel: 1, label: 'Sudden Calm', desc: 'His startled expression flattened into an eerie smile.', apply: (s) => { s.mouthMode = 'smile'; s.browMode = 'neutral'; } },
         { key: 'eyesSideways', minLevel: 1, label: 'Panicked Glance', desc: 'His wide eyes darted violently to the right.', apply: (s) => { s.eyeGaze = 'right'; } },
@@ -560,19 +408,7 @@
       eyeColor: '#6C5949',
       bgPalette: ['#0B0B0F', '#040406'],
       hasCompanion: true, // Faint golden halo/symbol behind head
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesClosed', minLevel: 1, label: 'Eyes Shut', desc: 'The monk closed his sunken eyes in silent prayer.', apply: (s) => { s.eyesClosed = true; } },
         { key: 'eyesSideways', minLevel: 1, label: 'Shifted Gaze', desc: 'His eyes glanced sideways out of the blackness.', apply: (s) => { s.eyeGaze = 'left'; } },
@@ -594,19 +430,7 @@
       eyeColor: '#566473',
       bgPalette: ['#24141A', '#0A090D'],
       hasCompanion: true, // Violin resting at shoulder
-      baseState: {
-        eyeGaze: 'center',
-        eyesClosed: false,
-        mouthMode: 'neutral',
-        headTilt: 0,
-        partialShadow: false,
-        bgObject: null,
-        companionPresent: true,
-        silhouetteBehind: false,
-        clothingVariant: 0,
-        browMode: 'neutral',
-        emergeEyes: false
-      },
+      baseState: createBaseState(),
       mutations: [
         { key: 'eyesSideways', minLevel: 1, label: 'Sideways Gaze', desc: 'The violinist glanced sharply to the side.', apply: (s) => { s.eyeGaze = 'right'; } },
         { key: 'headTilt', minLevel: 1, label: 'Tilted Head', desc: 'His head leaned steeply toward his shoulder.', apply: (s) => { s.headTilt = -0.11; } },
@@ -1725,10 +1549,15 @@
    */
   const PortraitEngine = {
     catalog: PORTRAIT_CATALOG,
+    recentPortraitIds: new Set(),
 
     createRoundPortraits: function (levelConfig) {
-      const shuffled = shuffleArray(PORTRAIT_CATALOG);
-      const chosen = shuffled.slice(0, levelConfig.portraitCount);
+      const count = Math.min(levelConfig.portraitCount, PORTRAIT_CATALOG.length);
+      const unseen = shuffleArray(PORTRAIT_CATALOG.filter((def) => !this.recentPortraitIds.has(def.id)));
+      const seen = shuffleArray(PORTRAIT_CATALOG.filter((def) => this.recentPortraitIds.has(def.id)));
+      const chosen = shuffleArray(unseen.concat(seen).slice(0, count));
+
+      this.recentPortraitIds = new Set(chosen.map((def) => def.id));
 
       // Build portrait instances with pristine original states
       const roundPortraits = chosen.map((def) => {
