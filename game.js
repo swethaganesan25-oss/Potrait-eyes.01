@@ -81,6 +81,10 @@
   // =========================================================================
   // Save Persistence
   // =========================================================================
+  function clamp(val, min, max) {
+    return Math.max(min, Math.min(max, val));
+  }
+
   function clampInt(val, min, max, fallback = 0) {
     const n = Number(val);
     if (!Number.isFinite(n)) return fallback;
@@ -473,14 +477,31 @@
       this.ctx.clearRect(0, 0, this.w, this.h);
     }
 
-    updateAndRender(dt) {
+    updateAndRender(dt, pointerX, pointerY) {
       if (!this.active) return;
       const ctx = this.ctx;
       ctx.clearRect(0, 0, this.w, this.h);
+      const px = typeof pointerX === 'number' ? pointerX * this.w : -9999;
+      const py = typeof pointerY === 'number' ? pointerY * this.h : -9999;
+      const repelRadius = 72;
+      const repelRadiusSq = repelRadius * repelRadius;
+
       for (const p of this.particles) {
+        const dx = p.x - px;
+        const dy = p.y - py;
+        const distSq = dx * dx + dy * dy;
+        if (distSq > 1 && distSq < repelRadiusSq) {
+          const dist = Math.sqrt(distSq);
+          const push = (1 - dist / repelRadius) * 90 * dt;
+          p.x += (dx / dist) * push;
+          p.y += (dy / dist) * push;
+        }
+
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.alpha -= dt * 0.22;
+        if (p.x < -10) p.x = this.w + 10;
+        else if (p.x > this.w + 10) p.x = -10;
         if (p.alpha <= 0 || p.y < -10) {
           p.y = this.h + 10;
           p.x = Math.random() * this.w;
@@ -647,8 +668,19 @@
       window.addEventListener('pointermove', (e) => {
         const w = Math.max(1, window.innerWidth);
         const h = Math.max(1, window.innerHeight);
-        this.pointerNormX = Math.max(0, Math.min(1, e.clientX / w));
-        this.pointerNormY = Math.max(0, Math.min(1, e.clientY / h));
+        this.pointerNormX = clamp(e.clientX / w, 0, 1);
+        this.pointerNormY = clamp(e.clientY / h, 0, 1);
+
+        if (this.state === GAME_STATES.MENU && this.el.menuCentralCanvas) {
+          const rect = this.el.menuCentralCanvas.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.44;
+            this.targetGazeX = clamp((e.clientX - cx) / (w * 0.45), -1, 1);
+            this.targetGazeY = clamp((e.clientY - cy) / (h * 0.45), -1, 1);
+            return;
+          }
+        }
         this.targetGazeX = this.pointerNormX * 2 - 1;
         this.targetGazeY = this.pointerNormY * 2 - 1;
       }, { passive: true });
@@ -1013,12 +1045,14 @@
 
         inspectBtn.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (this.isInteractionBlocked()) return;
           if (this.state === GAME_STATES.OBSERVATION || this.state === GAME_STATES.REOBSERVATION || this.state === GAME_STATES.RESULTS) {
             this.openInspectModal(p);
           }
         });
 
         card.addEventListener('click', () => {
+          if (this.isInteractionBlocked()) return;
           if (this.state === GAME_STATES.OBSERVATION) {
             this.openInspectModal(p);
           } else if (this.state === GAME_STATES.REOBSERVATION) {
@@ -1047,6 +1081,13 @@
         p.inspectedAfter = false;
         grid.appendChild(card);
       });
+    }
+
+    isInteractionBlocked() {
+      return this.state === GAME_STATES.LOOK_AWAY ||
+        this.state === GAME_STATES.PAUSED ||
+        !this.el.modalInspect.classList.contains('hidden') ||
+        !this.el.overlayLookAway.classList.contains('hidden');
     }
 
     blitPortraitCanvas(targetCanvas, sourceCanvas) {
@@ -1508,7 +1549,7 @@
 
       this.envRenderer.update(dt, envIdx, this.timeElapsed);
       this.envRenderer.render(envIdx, this.timeElapsed, lighting);
-      this.fxRenderer.updateAndRender(dt);
+      this.fxRenderer.updateAndRender(dt, this.pointerNormX, this.pointerNormY);
 
       // Update active phase timers ONLY when not paused
       if (this.state === GAME_STATES.OBSERVATION) {
