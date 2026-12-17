@@ -480,6 +480,9 @@
       this.pointerNormX = 0.5;
       this.pointerNormY = 0.5;
       this.inspectedIndex = -1;
+      this.menuBlinkCooldown = 4.2;
+      this.menuBlinkPhase = -1;
+      this.menuBlinkAmount = 0;
       this.timeElapsed = 0;
       this.lastFrameTime = performance.now();
       this.initialized = false;
@@ -783,7 +786,8 @@
         this.el.menuCentralCanvas,
         this.gazeNormX,
         this.gazeNormY,
-        false
+        false,
+        { blinkAmount: this.menuBlinkAmount }
       );
     }
 
@@ -931,7 +935,8 @@
 
       this.roundPortraits.forEach((p, idx) => {
         const card = document.createElement('div');
-        card.className = 'portrait-card';
+        card.className = 'portrait-card card-enter';
+        card.style.setProperty('--card-index', String(idx));
         card.dataset.portraitId = p.id;
         card.tabIndex = 0;
         card.setAttribute('role', 'button');
@@ -1066,7 +1071,11 @@
 
       // Swap rendered portraits to their post-look-away states (only changed ones actually differ)
       for (const p of this.roundPortraits) {
-        if (p.cardEl) p.cardEl.classList.remove('inspected-observe');
+        if (p.cardEl) {
+          p.cardEl.classList.remove('inspected-observe', 'card-enter');
+          void p.cardEl.offsetWidth;
+          p.cardEl.classList.add('card-reveal');
+        }
         this.blitPortraitCanvas(p.displayCanvas, p.changedCanvas);
       }
 
@@ -1386,7 +1395,30 @@
       }
 
       const moved = Math.abs(this.gazeNormX - prevX) > 0.001 || Math.abs(this.gazeNormY - prevY) > 0.001;
-      if (this.state === GAME_STATES.MENU && moved) {
+      let blinkChanged = false;
+      if (this.state === GAME_STATES.MENU) {
+        if (this.menuBlinkPhase >= 0) {
+          this.menuBlinkPhase += dt / 0.22;
+          if (this.menuBlinkPhase >= 1) {
+            this.menuBlinkPhase = -1;
+            this.menuBlinkAmount = 0;
+            this.menuBlinkCooldown = 3.8 + Math.random() * 3.6;
+          } else {
+            this.menuBlinkAmount = Math.sin(this.menuBlinkPhase * Math.PI);
+          }
+          blinkChanged = true;
+        } else {
+          this.menuBlinkCooldown -= dt;
+          if (this.menuBlinkCooldown <= 0) {
+            this.menuBlinkPhase = 0;
+          }
+        }
+      } else if (this.menuBlinkAmount !== 0) {
+        this.menuBlinkAmount = 0;
+        this.menuBlinkPhase = -1;
+      }
+
+      if (this.state === GAME_STATES.MENU && (moved || blinkChanged)) {
         this.renderCentralMenuPortrait();
       } else if (this.state === GAME_STATES.CINEMATIC && moved && this.el.cinematicCanvas) {
         global.PortraitEngine.renderCentralMenuPortrait(

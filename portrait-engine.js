@@ -1664,11 +1664,14 @@
     /**
      * Special Mysterious Central Portrait for Main Menu (eyes track mouse) and Level 3 Ending Reveal
      */
-    renderCentralMenuPortrait: function (canvas, gazeX, gazeY, isRevealedTruth) {
+    renderCentralMenuPortrait: function (canvas, gazeX, gazeY, isRevealedTruth, options) {
       const w = canvas.width;
       const h = canvas.height;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, w, h);
+      const blink = options && typeof options.blinkAmount === 'number'
+        ? Math.max(0, Math.min(1, options.blinkAmount))
+        : 0;
 
       const def = {
         id: 'central_master',
@@ -1736,9 +1739,10 @@
       // Tracking Eyes
       for (const ex of [-13, 13]) {
         const ey = -11;
+        const eyeH = Math.max(0.35, 4.8 * (1 - blink * 0.92));
         ctx.save();
         ctx.beginPath();
-        ctx.ellipse(ex, ey, 8.5, 4.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, ey, 8.5, eyeH, 0, 0, Math.PI * 2);
         ctx.clip();
         ctx.fillStyle = '#DCD2C0';
         ctx.fillRect(ex - 10, ey - 8, 20, 16);
@@ -1760,7 +1764,7 @@
         ctx.strokeStyle = '#140E10';
         ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.ellipse(ex, ey, 8.5, 4.8, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, ey, 8.5, eyeH, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
 

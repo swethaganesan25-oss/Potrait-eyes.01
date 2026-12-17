@@ -780,6 +780,32 @@ body {
   outline: none;
 }
 
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cardReveal {
+  0% { filter: brightness(0.35); }
+  55% { filter: brightness(1.12); }
+  100% { filter: brightness(1); }
+}
+
+.portrait-card.card-enter {
+  animation: cardEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--card-index, 0) * 45ms);
+}
+
+.portrait-card.card-reveal {
+  animation: cardReveal 0.65s ease-out both;
+}
+
 .portrait-card:hover,
 .portrait-card:focus-visible {
   transform: scale(1.045) translateY(-3px);
@@ -1041,6 +1067,17 @@ body {
   padding: 20px;
 }
 
+@keyframes modalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 .inspect-modal {
   padding: 26px 26px 20px;
   display: flex;
@@ -1048,6 +1085,7 @@ body {
   align-items: center;
   max-width: 420px;
   width: 100%;
+  animation: modalPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 #inspect-canvas {
