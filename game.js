@@ -81,27 +81,48 @@
   // =========================================================================
   // Save Persistence
   // =========================================================================
-  function loadSaveData() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return {
-          unlockedLevel: Math.max(1, Math.min(3, Number(parsed.unlockedLevel) || 1)),
-          bestScores: parsed.bestScores || { 1: 0, 2: 0, 3: 0 },
-          bestStars: parsed.bestStars || { 1: 0, 2: 0, 3: 0 },
-          bestAccuracies: parsed.bestAccuracies || { 1: 0, 2: 0, 3: 0 }
-        };
-      }
-    } catch (e) {
-      // Fallback if storage unavailable
-    }
+  function clampInt(val, min, max, fallback = 0) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, Math.floor(n)));
+  }
+
+  function createDefaultSaveData() {
     return {
       unlockedLevel: 1,
       bestScores: { 1: 0, 2: 0, 3: 0 },
       bestStars: { 1: 0, 2: 0, 3: 0 },
       bestAccuracies: { 1: 0, 2: 0, 3: 0 }
     };
+  }
+
+  function normalizeLevelMap(source, min, max) {
+    const map = {};
+    for (const cfg of LEVEL_CONFIGS) {
+      const val = source && typeof source === 'object' ? source[cfg.level] : 0;
+      map[cfg.level] = clampInt(val, min, max, 0);
+    }
+    return map;
+  }
+
+  function loadSaveData() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          return {
+            unlockedLevel: clampInt(parsed.unlockedLevel, 1, LEVEL_CONFIGS.length, 1),
+            bestScores: normalizeLevelMap(parsed.bestScores, 0, Number.MAX_SAFE_INTEGER),
+            bestStars: normalizeLevelMap(parsed.bestStars, 0, 3),
+            bestAccuracies: normalizeLevelMap(parsed.bestAccuracies, 0, 100)
+          };
+        }
+      }
+    } catch (e) {
+      // Fallback if storage unavailable or malformed
+    }
+    return createDefaultSaveData();
   }
 
   function persistSaveData(data) {
@@ -448,8 +469,23 @@
       this.gazeNormY = 0;
       this.timeElapsed = 0;
       this.lastFrameTime = performance.now();
+      this.initialized = false;
 
       this.cacheElements();
+    }
+
+    init() {
+      if (this.initialized) return;
+      if (!this.el.envCanvas || !this.el.fxCanvas || !this.el.portraitGrid) {
+        console.error('Portrait Eyes: Missing required DOM canvas or gallery elements.');
+        return;
+      }
+      if (!global.PortraitEngine || !global.SoundEngine) {
+        console.error('Portrait Eyes: Core engine modules failed to load.');
+        return;
+      }
+
+      this.initialized = true;
       this.envRenderer = new EnvironmentRenderer(this.el.envCanvas);
       this.fxRenderer = new VictoryParticles(this.el.fxCanvas);
 
@@ -458,6 +494,7 @@
       this.renderCentralMenuPortrait();
       this.showScreen(GAME_STATES.MENU);
 
+      this.lastFrameTime = performance.now();
       requestAnimationFrame((ts) => this.loop(ts));
     }
 
@@ -1311,6 +1348,9 @@
 
   // Initialize game on DOMContentLoaded
   window.addEventListener('DOMContentLoaded', () => {
-    global.PortraitEyesApp = new PortraitEyesGame();
+    if (global.PortraitEyesApp) return;
+    const app = new PortraitEyesGame();
+    global.PortraitEyesApp = app;
+    app.init();
   });
 })(window);

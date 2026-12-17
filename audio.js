@@ -18,8 +18,24 @@
       this.isAmbienceActive = false;
       this.unlocked = false;
 
-      const saved = localStorage.getItem(STORAGE_KEY);
-      this.enabled = saved === null ? true : saved === 'true';
+      this.enabled = this.readPreference();
+    }
+
+    readPreference() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        return saved === null ? true : saved === 'true';
+      } catch (e) {
+        return true;
+      }
+    }
+
+    writePreference(value) {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(value));
+      } catch (e) {
+        // Ignore storage errors in restricted contexts
+      }
     }
 
     initContext() {
@@ -72,7 +88,7 @@
 
     toggle() {
       this.enabled = !this.enabled;
-      localStorage.setItem(STORAGE_KEY, String(this.enabled));
+      this.writePreference(this.enabled);
       this.unlock();
       if (this.masterGain && this.ctx) {
         const now = this.ctx.currentTime;
