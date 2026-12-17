@@ -553,6 +553,8 @@
       this.phaseTimer = 0;
       this.phaseTotalDuration = 1;
       this.lastWarningSecond = -1;
+      this.lastDisplayedTimerSec = -1;
+      this.lastDisplayedLookAwaySec = -1;
       this.showingChangedState = false;
       this.tutorialDismissed = false;
 
@@ -1129,6 +1131,7 @@
       this.phaseTotalDuration = cfg.observeDuration;
       this.phaseTimer = cfg.observeDuration;
       this.lastWarningSecond = -1;
+      this.lastDisplayedTimerSec = -1;
 
       this.el.hudLevelNum.textContent = `LEVEL ${cfg.level}`;
       this.el.hudLevelTitle.textContent = cfg.title;
@@ -1170,10 +1173,11 @@
       this.phaseTotalDuration = cfg.lookAwayDuration;
       this.phaseTimer = cfg.lookAwayDuration;
       this.lastWarningSecond = -1;
+      this.lastDisplayedLookAwaySec = Math.max(1, Math.ceil(this.phaseTimer));
 
       this.el.hudPhaseLabel.textContent = 'LOOK AWAY';
       this.el.overlayLookAway.classList.remove('hidden');
-      this.el.lookAwayTimer.textContent = String(Math.ceil(this.phaseTimer));
+      this.el.lookAwayTimer.textContent = String(this.lastDisplayedLookAwaySec);
 
       // Apply genuine randomized portrait changes while player looks away
       global.PortraitEngine.applyChanges(this.roundPortraits, cfg);
@@ -1202,6 +1206,7 @@
       this.phaseTotalDuration = cfg.identifyDuration;
       this.phaseTimer = cfg.identifyDuration;
       this.lastWarningSecond = -1;
+      this.lastDisplayedTimerSec = -1;
 
       this.el.hudPhaseLabel.textContent = 'REOBSERVATION';
       this.el.phasePromptText.textContent = cfg.level === 3
@@ -1338,6 +1343,10 @@
       this.el.hudScore.textContent = String(score);
       this.el.hudCombo.textContent = `x${Math.max(1, maxStreak)}`;
       this.el.hudPhaseLabel.textContent = 'RESULTS';
+      this.el.hudTimerText.textContent = '--';
+      this.el.hudTimerText.classList.remove('urgent');
+      this.el.hudTimerBar.classList.remove('urgent');
+      this.el.hudTimerBar.style.width = '100%';
       this.el.phasePromptText.textContent = passed
         ? 'Your eyes saw through the deception.'
         : 'You missed what shifted in the dark.';
@@ -1537,13 +1546,53 @@
 
     updateTimerHUD() {
       const secs = Math.max(0, Math.ceil(this.phaseTimer));
-      const pct = Math.max(0, Math.min(100, (this.phaseTimer / this.phaseTotalDuration) * 100));
-      this.el.hudTimerText.textContent = `${secs}s`;
-      this.el.hudTimerBar.style.width = `${pct}%`;
+      const safeTotal = Math.max(0.001, this.phaseTotalDuration);
+      const pct = clamp((this.phaseTimer / safeTotal) * 100, 0, 100);
+      this.el.hudTimerBar.style.width = `${pct.toFixed(2)}%`;
 
-      const urgent = secs <= 5 && (this.state === GAME_STATES.OBSERVATION || this.state === GAME_STATES.REOBSERVATION);
-      this.el.hudTimerText.classList.toggle('urgent', urgent);
-      this.el.hudTimerBar.classList.toggle('urgent', urgent);
+      if (secs !== this.lastDisplayedTimerSec) {
+        this.lastDisplayedTimerSec = secs;
+        this.el.hudTimerText.textContent = `${secs}s`;
+        const urgent = secs <= 5 && (this.state === GAME_STATES.OBSERVATION || this.state === GAME_STATES.REOBSERVATION);
+        this.el.hudTimerText.classList.toggle('urgent', urgent);
+        this.el.hudTimerBar.classList.toggle('urgent', urgent);
+      }
+    }
+
+    updatePhaseTimer(dt) {
+      if (this.state === GAME_STATES.OBSERVATION) {
+        this.phaseTimer = Math.max(0, this.phaseTimer - dt);
+        this.updateTimerHUD();
+        const sec = Math.ceil(this.phaseTimer);
+        if (sec <= 5 && sec > 0 && sec !== this.lastWarningSecond) {
+          this.lastWarningSecond = sec;
+          global.SoundEngine.playTimerWarning();
+        }
+        if (this.phaseTimer <= 0) {
+          this.beginLookAwayPhase();
+        }
+      } else if (this.state === GAME_STATES.LOOK_AWAY) {
+        this.phaseTimer = Math.max(0, this.phaseTimer - dt);
+        const sec = Math.max(1, Math.ceil(this.phaseTimer));
+        if (sec !== this.lastDisplayedLookAwaySec) {
+          this.lastDisplayedLookAwaySec = sec;
+          this.el.lookAwayTimer.textContent = String(sec);
+        }
+        if (this.phaseTimer <= 0) {
+          this.beginReobservationPhase();
+        }
+      } else if (this.state === GAME_STATES.REOBSERVATION) {
+        this.phaseTimer = Math.max(0, this.phaseTimer - dt);
+        this.updateTimerHUD();
+        const sec = Math.ceil(this.phaseTimer);
+        if (sec <= 5 && sec > 0 && sec !== this.lastWarningSecond) {
+          this.lastWarningSecond = sec;
+          global.SoundEngine.playTimerWarning();
+        }
+        if (this.phaseTimer <= 0) {
+          this.submitSelections();
+        }
+      }
     }
 
     updateMovement(dt) {
@@ -1626,35 +1675,7 @@
       this.fxRenderer.updateAndRender(dt, this.pointerNormX, this.pointerNormY);
 
       // Update active phase timers ONLY when not paused
-      if (this.state === GAME_STATES.OBSERVATION) {
-        this.phaseTimer -= dt;
-        this.updateTimerHUD();
-        const sec = Math.ceil(this.phaseTimer);
-        if (sec <= 5 && sec > 0 && sec !== this.lastWarningSecond) {
-          this.lastWarningSecond = sec;
-          global.SoundEngine.playTimerWarning();
-        }
-        if (this.phaseTimer <= 0) {
-          this.beginLookAwayPhase();
-        }
-      } else if (this.state === GAME_STATES.LOOK_AWAY) {
-        this.phaseTimer -= dt;
-        this.el.lookAwayTimer.textContent = String(Math.max(1, Math.ceil(this.phaseTimer)));
-        if (this.phaseTimer <= 0) {
-          this.beginReobservationPhase();
-        }
-      } else if (this.state === GAME_STATES.REOBSERVATION) {
-        this.phaseTimer -= dt;
-        this.updateTimerHUD();
-        const sec = Math.ceil(this.phaseTimer);
-        if (sec <= 5 && sec > 0 && sec !== this.lastWarningSecond) {
-          this.lastWarningSecond = sec;
-          global.SoundEngine.playTimerWarning();
-        }
-        if (this.phaseTimer <= 0) {
-          this.submitSelections();
-        }
-      }
+      this.updatePhaseTimer(dt);
 
       requestAnimationFrame((ts) => this.loop(ts));
     }

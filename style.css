@@ -672,7 +672,7 @@ body {
   height: 100%;
   width: 100%;
   background: linear-gradient(90deg, var(--gold), #D8C8AA);
-  transition: width 0.12s linear;
+  will-change: width;
 }
 
 .timer-fill.urgent {
