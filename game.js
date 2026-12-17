@@ -547,6 +547,8 @@
       this.selectedIds = new Set();
       this.roundScore = 0;
       this.campaignScore = 0;
+      this.runLevelScores = { 1: 0, 2: 0, 3: 0 };
+      this.runLevelAccuracies = { 1: 0, 2: 0, 3: 0 };
       this.comboCount = 0;
       this.lastRoundSummary = null;
 
@@ -714,7 +716,7 @@
       // Menu Buttons
       document.getElementById('btn-play').addEventListener('click', () => {
         global.SoundEngine.unlock();
-        this.campaignScore = 0;
+        this.resetCampaignRun();
         this.startLevel(0);
       });
       document.getElementById('btn-level-select').addEventListener('click', () => {
@@ -795,7 +797,7 @@
 
       document.getElementById('btn-cinematic-continue').addEventListener('click', () => this.showFinalVictory());
       document.getElementById('btn-final-replay').addEventListener('click', () => {
-        this.campaignScore = 0;
+        this.resetCampaignRun();
         this.startLevel(0);
       });
       document.getElementById('btn-final-levels').addEventListener('click', () => this.openLevelSelect());
@@ -950,6 +952,7 @@
         const unlocked = cfg.level <= this.saveData.unlockedLevel;
         const bestScore = this.saveData.bestScores[cfg.level] || 0;
         const bestStars = this.saveData.bestStars[cfg.level] || 0;
+        const bestAcc = this.saveData.bestAccuracies[cfg.level] || 0;
 
         const card = document.createElement('article');
         card.className = `level-card ${unlocked ? 'unlocked' : 'locked'}`;
@@ -972,7 +975,7 @@
             <h3 class="level-card-title">${cfg.title}</h3>
             <p class="level-card-info">${cfg.description}</p>
             <div class="level-stats-line">
-              <span>Best: <strong>${bestScore}</strong></span>
+              <span>Best: <strong>${bestScore}</strong>${bestAcc > 0 ? ` (${bestAcc}%)` : ''}</span>
               <span class="mini-stars">${starsHtml}</span>
             </div>
             <button class="btn ${unlocked ? 'btn-primary' : 'btn-secondary'}" type="button" ${unlocked ? '' : 'disabled'}>
@@ -1273,7 +1276,9 @@
       let hits = 0;
       let missed = 0;
       let wrong = 0;
-      let score = 0;
+      let basePoints = 0;
+      let comboPoints = 0;
+      let penaltyPoints = 0;
       let streak = 0;
       let maxStreak = 0;
 
@@ -1287,13 +1292,14 @@
           streak++;
           maxStreak = Math.max(maxStreak, streak);
           const comboBonus = cfg.comboBonusStep > 0 ? (streak - 1) * cfg.comboBonusStep : 0;
-          score += cfg.pointsPerHit + comboBonus;
+          basePoints += cfg.pointsPerHit;
+          comboPoints += comboBonus;
           p.cardEl.classList.add('res-correct');
           this.attachResultBadge(p.cardEl, 'correct', `CHANGED: ${p.changeType}`);
         } else {
           wrong++;
           streak = 0;
-          score -= cfg.wrongPenalty;
+          penaltyPoints += cfg.wrongPenalty;
           p.cardEl.classList.add('res-wrong');
           this.attachResultBadge(p.cardEl, 'wrong', 'UNCHANGED');
         }
@@ -1303,14 +1309,14 @@
         if (p.isChanged && !this.selectedIds.has(p.id)) {
           missed++;
           streak = 0;
-          score -= cfg.missPenalty;
+          penaltyPoints += cfg.missPenalty;
           p.cardEl.classList.add('res-missed');
           this.attachResultBadge(p.cardEl, 'missed', `MISSED: ${p.changeType}`);
         }
       }
 
       const timeBonus = hits > 0 ? Math.round(Math.max(0, this.phaseTimer) * (cfg.timeBonusRate || 5)) : 0;
-      score = Math.max(0, score + timeBonus);
+      const score = Math.max(0, basePoints + comboPoints + timeBonus - penaltyPoints);
       this.roundScore = score;
       this.comboCount = maxStreak;
 
@@ -1332,6 +1338,10 @@
         missed,
         wrong,
         score,
+        basePoints,
+        comboPoints,
+        timeBonus,
+        penaltyPoints,
         accuracy,
         passed,
         stars,
@@ -1354,8 +1364,12 @@
       this.el.reobserveControls.classList.add('hidden');
       this.el.tutorialToast.classList.add('hidden');
       this.el.resultsControls.classList.remove('hidden');
+      const bonusParts = [];
+      if (comboPoints > 0) bonusParts.push(`+${comboPoints} combo`);
+      if (timeBonus > 0) bonusParts.push(`+${timeBonus} speed`);
+      const bonusSuffix = bonusParts.length > 0 ? ` (${bonusParts.join(', ')})` : '';
       this.el.resultsInlineSummary.innerHTML =
-        `<strong>${hits}/${cfg.changeCount}</strong> Found • <strong>${wrong}</strong> False • Accuracy: <strong>${accuracy}%</strong> • Score: <strong>${score}</strong>`;
+        `<strong>${hits}/${cfg.changeCount}</strong> Found • <strong>${wrong}</strong> False • Accuracy: <strong>${accuracy}%</strong> • Score: <strong>${score}</strong>${bonusSuffix}`;
 
       this.setState(GAME_STATES.RESULTS);
 
@@ -1391,6 +1405,12 @@
       persistSaveData(this.saveData);
     }
 
+    resetCampaignRun() {
+      this.campaignScore = 0;
+      this.runLevelScores = { 1: 0, 2: 0, 3: 0 };
+      this.runLevelAccuracies = { 1: 0, 2: 0, 3: 0 };
+    }
+
     advanceAfterResults() {
       if (this.state !== GAME_STATES.RESULTS) return;
       const summary = this.lastRoundSummary;
@@ -1404,7 +1424,10 @@
         return;
       }
 
-      this.campaignScore += summary.score;
+      const levelNum = LEVEL_CONFIGS[this.currentLevelIndex].level;
+      this.runLevelScores[levelNum] = summary.score;
+      this.runLevelAccuracies[levelNum] = summary.accuracy;
+      this.campaignScore = (this.runLevelScores[1] || 0) + (this.runLevelScores[2] || 0) + (this.runLevelScores[3] || 0);
 
       if (this.currentLevelIndex === LEVEL_CONFIGS.length - 1) {
         this.showCinematicEnding();
