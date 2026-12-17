@@ -616,6 +616,7 @@
 
       this.bindEvents();
       this.syncSoundButtons();
+      this.syncContinueButton();
       this.renderCentralMenuPortrait();
       this.showScreen(GAME_STATES.MENU);
 
@@ -632,6 +633,7 @@
         menuCentralCanvas: $('menu-central-canvas'),
         cinematicCanvas: $('cinematic-portrait-canvas'),
         cinematicCaption: $('cinematic-caption'),
+        btnContinue: $('btn-continue'),
 
         screens: {
           MENU: $('screen-menu'),
@@ -742,6 +744,14 @@
         this.resetCampaignRun();
         this.startLevel(0);
       });
+      if (this.el.btnContinue) {
+        this.el.btnContinue.addEventListener('click', () => {
+          global.SoundEngine.unlock();
+          this.resetCampaignRun();
+          const targetIdx = clampInt(this.saveData.unlockedLevel - 1, 0, LEVEL_CONFIGS.length - 1, 0);
+          this.startLevel(targetIdx);
+        });
+      }
       document.getElementById('btn-level-select').addEventListener('click', () => {
         global.SoundEngine.unlock();
         this.openLevelSelect();
@@ -798,6 +808,8 @@
       document.getElementById('btn-resume').addEventListener('click', () => this.resumeGame());
       document.getElementById('btn-pause-restart').addEventListener('click', () => {
         this.el.modalPause.classList.add('hidden');
+        this.pausedFromState = null;
+        global.SoundEngine.setDucking(false);
         this.startLevel(this.currentLevelIndex);
       });
       document.getElementById('btn-pause-menu').addEventListener('click', () => {
@@ -997,14 +1009,27 @@
       }
     }
 
+    syncContinueButton() {
+      if (!this.el.btnContinue) return;
+      const unlocked = clampInt(this.saveData.unlockedLevel, 1, LEVEL_CONFIGS.length, 1);
+      if (unlocked > 1) {
+        this.el.btnContinue.textContent = `CONTINUE (LEVEL ${unlocked})`;
+        this.el.btnContinue.classList.remove('hidden');
+      } else {
+        this.el.btnContinue.classList.add('hidden');
+      }
+    }
+
     returnToMenu() {
       this.closeInspectModal();
       this.el.overlayLookAway.classList.add('hidden');
       this.el.modalPause.classList.add('hidden');
+      if (this.el.root) this.el.root.classList.remove('is-shaking', 'high-tension');
       this.fxRenderer.stop();
       global.SoundEngine.setDucking(false);
       global.SoundEngine.stopAmbience();
       this.pausedFromState = null;
+      this.syncContinueButton();
       this.setState(GAME_STATES.MENU, true);
       this.renderCentralMenuPortrait();
     }
@@ -1071,13 +1096,19 @@
     // Level Initialization & Gameplay Phases
     // =========================================================================
     startLevel(levelIdx) {
-      this.currentLevelIndex = levelIdx;
-      const cfg = LEVEL_CONFIGS[levelIdx];
+      const safeIdx = clampInt(levelIdx, 0, LEVEL_CONFIGS.length - 1, 0);
+      this.currentLevelIndex = safeIdx;
+      const cfg = LEVEL_CONFIGS[safeIdx];
 
+      this.pausedFromState = null;
+      global.SoundEngine.setDucking(false);
       this.fxRenderer.stop();
       this.closeInspectModal();
       this.el.overlayLookAway.classList.add('hidden');
       this.el.modalPause.classList.add('hidden');
+      if (this.el.root) this.el.root.classList.remove('is-shaking', 'high-tension');
+      this.el.hudSelectionCount.classList.remove('combo-accent');
+      this.el.selectionHelper.classList.remove('warning');
 
       this.selectedIds.clear();
       this.roundScore = 0;
@@ -1651,6 +1682,7 @@
         this.state === GAME_STATES.LOOK_AWAY ||
         this.state === GAME_STATES.REOBSERVATION ||
         this.state === GAME_STATES.RESULTS) {
+        this.closeInspectModal();
         this.pausedFromState = this.state;
         this.state = GAME_STATES.PAUSED;
         this.el.modalPause.classList.remove('hidden');
@@ -1662,6 +1694,7 @@
       if (this.state === GAME_STATES.PAUSED && this.pausedFromState) {
         this.state = this.pausedFromState;
         this.pausedFromState = null;
+        this.lastFrameTime = performance.now();
         this.el.modalPause.classList.add('hidden');
         global.SoundEngine.setDucking(false);
       }
